@@ -1,0 +1,222 @@
+export interface NigerianBank {
+  code: string;
+  name: string;
+  shortName: string;
+}
+
+export const NIGERIAN_BANKS: NigerianBank[] = [
+  { code: "999992", name: "OPay Digital Services", shortName: "OPay" },
+  { code: "999991", name: "PalmPay", shortName: "PalmPay" },
+  { code: "50211", name: "Kuda Microfinance Bank", shortName: "Kuda" },
+  { code: "50515", name: "Moniepoint MFB", shortName: "Moniepoint" },
+  { code: "058", name: "Guaranty Trust Bank (GTBank)", shortName: "GTBank" },
+  { code: "044", name: "Access Bank", shortName: "Access" },
+  { code: "057", name: "Zenith Bank", shortName: "Zenith" },
+  { code: "033", name: "United Bank for Africa (UBA)", shortName: "UBA" },
+  { code: "011", name: "First Bank of Nigeria", shortName: "First Bank" },
+  { code: "035", name: "Wema Bank (ALAT)", shortName: "Wema" },
+];
+
+export interface BankResolveResult {
+  ok: boolean;
+  accountName: string;
+  accountNumber: string;
+  bankCode: string;
+  bankName: string;
+  mode: "paystack-live" | "unconfigured";
+  error?: string;
+}
+
+export function isPaystackConfigured(): boolean {
+  return Boolean(process.env.PAYSTACK_SECRET_KEY);
+}
+
+/**
+ * Real Paystack NUBAN account verification only — zero fake/mock account names.
+ */
+export async function resolveNigerianAccount(
+  bankCode: string,
+  accountNumber: string
+): Promise<BankResolveResult> {
+  const cleanNum = accountNumber.replace(/\D/g, "");
+  const bank = NIGERIAN_BANKS.find((b) => b.code === bankCode);
+  if (!bank) {
+    return {
+      ok: false,
+      accountName: "",
+      accountNumber: cleanNum,
+      bankCode,
+      bankName: "Unknown Bank",
+      mode: "unconfigured",
+      error: "Unsupported bank code.",
+    };
+  }
+  if (cleanNum.length !== 10) {
+    return {
+      ok: false,
+      accountName: "",
+      accountNumber: cleanNum,
+      bankCode,
+      bankName: bank.shortName,
+      mode: "unconfigured",
+      error: "Nigerian NUBAN account numbers must be exactly 10 digits.",
+    };
+  }
+
+  const paystackKey = process.env.PAYSTACK_SECRET_KEY;
+  if (!paystackKey) {
+    return {
+      ok: false,
+      accountName: "",
+      accountNumber: cleanNum,
+      bankCode,
+      bankName: bank.shortName,
+      mode: "unconfigured",
+      error:
+        "PAYSTACK_SECRET_KEY is not set. Add your Paystack Test or Live secret key in Vercel / .env.local to verify real NUBAN accounts and send NGN bank payouts.",
+    };
+  }
+
+  try {
+    const res = await fetch(
+      `https://api.paystack.co/bank/resolve?account_number=${cleanNum}&bank_code=${bankCode}`,
+      {
+        headers: { Authorization: `Bearer ${paystackKey}` },
+        cache: "no-store",
+      }
+    );
+    const json = (await res.json()) as {
+      status?: boolean;
+      message?: string;
+      data?: { account_name?: string };
+    };
+    if (json.status && json.data?.account_name) {
+      return {
+        ok: true,
+        accountName: json.data.account_name,
+        accountNumber: cleanNum,
+        bankCode,
+        bankName: bank.shortName,
+        mode: "paystack-live",
+      };
+    }
+    return {
+      ok: false,
+      accountName: "",
+      accountNumber: cleanNum,
+      bankCode,
+      bankName: bank.shortName,
+      mode: "paystack-live",
+      error: json.message || "Could not verify this NUBAN account with Paystack.",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      accountName: "",
+      accountNumber: cleanNum,
+      bankCode,
+      bankName: bank.shortName,
+      mode: "paystack-live",
+      error: err instanceof Error ? err.message : "Paystack lookup failed",
+    };
+  }
+}
+
+/**
+ * Real Paystack NGN Bank Transfer API only — never fakes a bank payout.
+ */
+export async function dispatchNigerianBankPayout(params: {
+  bankCode: string;
+  accountNumber: string;
+  accountName: string;
+  amountNgn: number;
+  narration: string;
+}): Promise<{
+  ok: boolean;
+  nipReference: string;
+  mode: "paystack-live" | "unconfigured";
+  error?: string;
+}> {
+  const paystackKey = process.env.PAYSTACK_SECRET_KEY;
+  if (!paystackKey) {
+    return {
+      ok: false,
+      nipReference: "",
+      mode: "unconfigured",
+      error:
+        "PAYSTACK_SECRET_KEY is required for Nigerian bank transfers. Add it in Vercel / .env.local (Paystack Test Mode works free with zero real Naira).",
+    };
+  }
+
+  const amountKobo = Math.round(params.amountNgn * 100);
+  try {
+    const recRes = await fetch("https://api.paystack.co/transferrecipient", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${paystackKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        type: "nuban",
+        name: params.accountName,
+        account_number: params.accountNumber,
+        bank_code: params.bankCode,
+        currency: "NGN",
+      }),
+    });
+    const recJson = (await recRes.json()) as {
+      status?: boolean;
+      message?: string;
+      data?: { recipient_code?: string };
+    };
+    if (!recJson.status || !recJson.data?.recipient_code) {
+      return {
+        ok: false,
+        nipReference: "",
+        mode: "paystack-live",
+        error: recJson.message || "Failed to register Paystack transfer recipient.",
+      };
+    }
+
+    const txRes = await fetch("https://api.paystack.co/transfer", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${paystackKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        source: "balance",
+        amount: amountKobo,
+        recipient: recJson.data.recipient_code,
+        reason: params.narration,
+      }),
+    });
+    const txJson = (await txRes.json()) as {
+      status?: boolean;
+      message?: string;
+      data?: { transfer_code?: string; reference?: string };
+    };
+    if (!txJson.status) {
+      return {
+        ok: false,
+        nipReference: "",
+        mode: "paystack-live",
+        error: txJson.message || "Paystack transfer was rejected.",
+      };
+    }
+
+    return {
+      ok: true,
+      nipReference:
+        txJson.data?.transfer_code || txJson.data?.reference || `PS-${Date.now()}`,
+      mode: "paystack-live",
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      nipReference: "",
+      mode: "paystack-live",
+      error: err instanceof Error ? err.message : "Paystack transfer error",
+    };
+  }
+}

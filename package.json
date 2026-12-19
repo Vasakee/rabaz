@@ -1,0 +1,13 @@
+{
+  "name": "rabaz",
+  "version": "0.1.0",
+  "private": true,
+  "description": "rabaz (rabaz.xyz) — Voice-to-Pay, Atomic Multi-Split, Conditional Smart Escrow & On-Chain AI Agent Rails on Stellar Protocol 30.",
+  "scripts": {
+    "dev": "npm --prefix app run dev",
+    "build": "npm --prefix app run build",
+    "contract:test": "cargo test --manifest-path contracts/rabaz-core/Cargo.toml",
+    "contract:build": "cd contracts/rabaz-core && stellar contract build",
+    "contract:deploy:testnet": "bash scripts/deploy-testnet.sh"
+  }
+}
