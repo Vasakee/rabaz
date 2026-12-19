@@ -77,12 +77,26 @@ html[data-theme="dark"] .text-neutral-500 {
 html[data-theme="dark"] .text-\[\#047857\],
 html[data-theme="dark"] .text-\[\#065f46\],
 html[data-theme="dark"] .text-emerald-700,
-html[data-theme="dark"] .text-emerald-800 {
-  color: #34d399 !important;
+html[data-theme="dark"] .text-emerald-800,
+html[data-theme="dark"] .text-emerald-900,
+html[data-theme="dark"] .text-emerald-950 {
+  color: #6ee7b7 !important;
 }
 
 html[data-theme="dark"] .bg-emerald-50 {
   background-color: rgba(16, 185, 129, 0.14) !important;
+}
+
+html[data-theme="dark"] .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+html[data-theme="dark"] .border-rose-200 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+
+html[data-theme="dark"] .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.35) !important;
 }
 
 html[data-theme="dark"] .bg-amber-50 {
