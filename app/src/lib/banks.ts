@@ -197,11 +197,15 @@ export async function dispatchNigerianBankPayout(params: {
       data?: { transfer_code?: string; reference?: string };
     };
     if (!txJson.status) {
+      const rawMsg = txJson.message || "Paystack transfer was rejected.";
+      const friendlyMsg = rawMsg.toLowerCase().includes("starter business")
+        ? `${rawMsg}. Tip: Switch PAYSTACK_SECRET_KEY to your Paystack Test Secret Key (sk_test_...) to test transfers without CAC business upgrade.`
+        : rawMsg;
       return {
         ok: false,
         nipReference: "",
         mode: "paystack-live",
-        error: txJson.message || "Paystack transfer was rejected.",
+        error: friendlyMsg,
       };
     }
 

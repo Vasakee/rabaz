@@ -14,6 +14,10 @@ export function stroopsToUsd(stroops: number): number {
   return (stroops / 10_000_000) * USD_PER_XLM;
 }
 
+function spellDigits(value: string): string {
+  return value.split("").join(" ");
+}
+
 function findContactByText(text: string, contacts: Contact[]): Contact | null {
   const lower = text.toLowerCase();
   for (const c of contacts) {
@@ -227,7 +231,7 @@ export function parseVoiceCommand(
         scheduledLabel,
         cadence,
         requireApproval: true,
-        summarySpeech: `Scheduled ${amountNgn.toLocaleString()} naira to ${matchedBank.shortName} ${scheduledLabel}. I will ask for your permission before sending.`,
+        summarySpeech: `Scheduled ${amountNgn.toLocaleString()} naira to ${matchedBank.shortName} account ${spellDigits(nubanMatch[1])} ${scheduledLabel}. I will ask for your permission before sending.`,
       };
     }
 
@@ -248,7 +252,7 @@ export function parseVoiceCommand(
       scheduledLabel,
       cadence,
       requireApproval: true,
-      summarySpeech: `Scheduled ${amountUsd} dollars to ${targetName} ${scheduledLabel}. I will ask for your permission when the time arrives.`,
+      summarySpeech: `Scheduled ${amountUsd} dollars to ${stellarAddrMatch ? `wallet ending in ${spellDigits(stellarAddrMatch[1].slice(-4))}` : targetName} ${scheduledLabel}. I will ask for your permission when the time arrives.`,
     };
   }
 
@@ -262,7 +266,7 @@ export function parseVoiceCommand(
       amountUsd,
       walletAddress,
       savingsSplitPct: Math.min(50, splitPct),
-      summarySpeech: `Ready to send ${amountUsd} dollars to Stellar wallet ending in ${walletAddress.slice(-4)}. Tap confirm to settle on Stellar.`,
+      summarySpeech: `Ready to send ${amountUsd} dollars to Stellar wallet ending in ${spellDigits(walletAddress.slice(-4))}. Tap confirm to settle on Stellar.`,
     };
   }
 
@@ -288,7 +292,7 @@ export function parseVoiceCommand(
       bankName: matchedBank.shortName,
       accountNumber,
       savingsSplitPct: Math.min(50, splitPct),
-      summarySpeech: `Ready to send ${amountNgn.toLocaleString()} naira to ${matchedBank.shortName} account ${accountNumber}. Tap confirm to settle on Stellar and dispatch NIP transfer.`,
+      summarySpeech: `Ready to send ${amountNgn.toLocaleString()} naira to ${matchedBank.shortName} account ${spellDigits(accountNumber)}. Tap confirm to settle on Stellar and dispatch bank transfer.`,
     };
   }
 
