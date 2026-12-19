@@ -244,7 +244,12 @@ export default function RabazHome() {
         setTab(initialTab);
       }
       if (params.get("auth") === "1") {
-        setAuthModalOpen(true);
+        fetch("/api/auth", { cache: "no-store" })
+          .then((r) => r.json())
+          .then((d: { user?: PublicUser | null }) => {
+            if (!d.user) setAuthModalOpen(true);
+          })
+          .catch(() => setAuthModalOpen(true));
       }
       // Real Payment Request Link support: /app?payTo=G...&amount=5&memo=...
       const payTo = params.get("payTo");
