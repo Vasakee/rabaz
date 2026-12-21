@@ -1,22 +1,48 @@
 # rabaz (`rabaz.xyz`)
 
-**Say it. Split it. Settle in 5 seconds.**
+**Money that listens, splits, and protects itself — settled in 5 seconds on Stellar Protocol 30.**
 
-Voice-to-Pay, Atomic Multi-Split Payments, Conditional Smart Escrow, and On-Chain AI Agent SpendGuard Rails—built natively on **Stellar Protocol 30 ("Bell")** for **Stellar Hacks: Full Orbit (2026)**.
+* **Live Demo:** https://app-psi-six-55.vercel.app/
+* **Live App Workspace:** https://app-psi-six-55.vercel.app/app
+* **Stellar Testnet Contract (`rabaz-core`):** [`CCTE2A4WM7RDUDQQ6WPMHQEX36ULVXUJLQWFZPUXBWNSDVTW5HXJXPOR`](https://stellar.expert/explorer/testnet/contract/CCTE2A4WM7RDUDQQ6WPMHQEX36ULVXUJLQWFZPUXBWNSDVTW5HXJXPOR)
+
+Built for **Stellar Hacks: Full Orbit (2026)** on **Protocol 30 ("Bell")**.
 
 ---
 
-## Why rabaz?
-Everyday payments, freelancing, and AI agent commerce still break down in three places:
-1. **Static transfers have no trust:** Paying a freelancer or supplier blindly means hoping they deliver.
-2. **Manual splitting is painful:** Revenue shares, collaborator cuts, and tax/savings allocations require tedious manual transfers.
-3. **AI agents need real on-chain guardrails:** Backend "pilot limits" aren't verifiable—spending caps, allowlists, and kill-switches belong on-chain.
+## What It Does
+**rabaz** is a programmable consumer, business, and AI-agent payment wallet built natively on **Stellar Protocol 30**. Instead of static one-shot transfers or centralized "pilot limits," every payment can be spoken or typed, atomically split across recipients and savings, locked in conditional Soroban escrow, scheduled with human-in-the-loop permission, or executed by an AI agent under cryptographic on-chain guardrails.
 
-**rabaz** combines four capabilities in one consumer-first product:
-* **Voice-to-Pay Studio:** Speak natural payment commands in USD or Naira (via browser Web Speech API + voice readback + text/sample fallback), review a *"Know Before You Pay"* quote & split card, and settle on Stellar in 5 seconds.
-* **Atomic Multi-Split Payments (`execute_split_payment`):** Distribute a single payment across multiple recipients (e.g., 80% collaborator + 20% savings vault) in one atomic Soroban transaction.
-* **Conditional Smart Escrow (`create_escrow`, `release_escrow`, `refund_escrow`):** Lock real SAC tokens in Soroban until delivery is approved (with automatic split on release, or deadline refund).
-* **On-Chain AI Agent SpendGuard + HTTP `402` MPP (`POST /api/agent/pay`):** Cryptographically enforces per-tx caps, rolling 24-hour daily limits, recipient allowlists, and a voice-controlled kill-switch (`set_agent_frozen`).
+### Key Features
+1. **Type & Voice to Pay (`Chat & Voice`):** Speak or type plain-English payment instructions in USD or ₦ Naira (with browser Web Speech API + digit-by-digit voice readback). Every command renders a *"Know Before You Pay"* confirmation card before any funds move.
+2. **Nigerian Banks (Paystack NIP) & Any Stellar Wallet (`Send`):** Verify real 10-digit NUBAN accounts across 10 major Nigerian banks (OPay, PalmPay, Kuda, Moniepoint, GTBank, Access, Zenith, UBA, First Bank, Wema) via Paystack, or send directly to any 56-character Stellar `G...` wallet—with an optional **Auto-Save Split %** slider settled in the same atomic transaction.
+3. **Receive Both Ways (`Receive`):** 1-step email onboarding automatically generates and funds a unique Stellar Testnet wallet via Friendbot, displays live **Horizon Testnet** incoming deposits, and creates shareable payment request links (`/app?payTo=G...&amount=...`).
+4. **Exact-Time Agent Scheduling with Human-in-the-Loop Permission (`Schedules`):** Schedule one-time or recurring (daily/weekly/monthly) payouts for an exact date and time. When the timer reaches `0`, the agent pauses and pops up an **Agent Asking Permission** banner (`Approve & Pay on Stellar` or `Decline`)—nothing leaves your wallet without approval.
+5. **Conditional Smart Escrow & Auto-Split Invoices (`Escrow` & `Invoices`):** Lock real tokens inside `rabaz-core` until delivery is approved (with automatic collaborator/tax splits on release, or deadline refund).
+6. **On-Chain AI Agent SpendGuard (`AI Agents` — `POST /api/agent/pay`):** HTTP `402` MPP ed25519 voucher endpoint where `rabaz-core` enforces per-transaction caps, rolling 24-hour daily budgets, recipient allowlists, and a voice-controlled kill-switch (`set_agent_frozen`) on-chain.
+7. **Live Market FX Rates & Open Receipts (`Receipts`):** Real-time `XLM/USD` and `USD/NGN` pricing from CoinGecko, persistent SQLite storage (`node:sqlite`), Light & Pure-Dark mode, and clickable **Stellar Expert** proof-of-payment receipts.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U["User / AI Agent\n(Type · Voice · HTTP 402)"] --> APP["Next.js 15 App\n(Pure @stellar/stellar-sdk)"]
+    APP --> FX["CoinGecko Live FX\n(XLM/USD · USD/NGN)"]
+    APP --> SC["rabaz-core Soroban Contract\n(Protocol 30 · Testnet)"]
+    SC --> SPLIT["Atomic Multi-Split\n(SAC Token Transfers)"]
+    SC --> ESC["Conditional Smart Escrow\n(Lock · Release · Refund)"]
+    SC --> GUARD["On-Chain SpendGuard\n(Caps · Allowlist · Kill-Switch)"]
+    APP --> PS["Paystack NUBAN & NIP\n(Nigerian Bank Payouts)"]
+```
+
+### Protocol 30 Soroban Contract (`contracts/rabaz-core`)
+* **SDK / Toolchain:** `soroban-sdk 30.0.0`, `stellar-cli 30.0.1`, `wasm32v1-none` (`16,983 bytes` optimized)
+* **Exported Functions (12):** `initialize`, `execute_split_payment`, `create_escrow`, `release_escrow`, `refund_escrow`, `set_agent_policy`, `set_agent_frozen`, `agent_pay`, `get_escrow`, `get_agent_policy`, `get_receipt`, `get_stats`.
+* **Unit Tests (`4/4` passing):** Real `StellarAssetClient` token balance verification across atomic splits, escrow create/release with split, deadline refund, and SpendGuard + kill-switch enforcement.
+
+---
 
 ## Live Stellar Testnet Verification (Protocol 30 "Bell")
 * **Contract ID:** [`CCTE2A4WM7RDUDQQ6WPMHQEX36ULVXUJLQWFZPUXBWNSDVTW5HXJXPOR`](https://stellar.expert/explorer/testnet/contract/CCTE2A4WM7RDUDQQ6WPMHQEX36ULVXUJLQWFZPUXBWNSDVTW5HXJXPOR)
@@ -26,30 +52,34 @@ Everyday payments, freelancing, and AI agent commerce still break down in three 
 * **SpendGuard Policy Tx:** [`92e7b30d044ebb85ddca74078de0c7f83fff7d725ae15125ccde635fc1825107`](https://stellar.expert/explorer/testnet/tx/92e7b30d044ebb85ddca74078de0c7f83fff7d725ae15125ccde635fc1825107)
 * **Live Atomic Multi-Split Tx (80% / 20% in 5.2s):** [`d96d9d60a11c8ab9a6ebc649d954b8ed1ecb782d8f7bcb1ec837508b290b1a8c`](https://stellar.expert/explorer/testnet/tx/d96d9d60a11c8ab9a6ebc649d954b8ed1ecb782d8f7bcb1ec837508b290b1a8c)
 
-## How to Run
+---
+
+## How to Run Locally
 
 ### Prerequisites
-* Node.js `>= 22.12`
-* Rust + `wasm32v1-none` target
+* Node.js `>= 22.12` (uses built-in `node:sqlite`)
+* Rust + `wasm32v1-none` target (`rustup target add wasm32v1-none`)
 * Stellar CLI `30.0.1`
 
-### 1. Run Protocol 30 Soroban Contract Unit Tests
+### 1. Run Soroban Contract Unit Tests
 ```bash
 npm run contract:test
 ```
 
-### 2. Deploy `rabaz-core` to Stellar Testnet (Optional)
-```bash
-npm run contract:deploy:testnet
-```
-This builds the WASM, funds Testnet identities via Friendbot, deploys & initializes `rabaz-core`, configures the on-chain AI Agent SpendGuard policy, and writes `app/.env.local`.
-
-### 3. Start the Web App (One Command)
+### 2. Start the Web App
 ```bash
 npm --prefix app install && npm run dev
 ```
-Open **http://localhost:3001** to test Voice-to-Pay, Atomic Splits, Smart Escrow, Auto-Split Invoices, HTTP `402` AI Agent SpendGuard, and Proof-of-Payment receipts.
+Open **http://localhost:3001** (landing page) or **http://localhost:3001/app** (live wallet).
 
-## Honest Status
-* **Built & Verified On-Chain (`contracts/rabaz-core`):** Real Soroban SAC token transfers (`token::Client`) for atomic splits, escrow lock/release/refund, and on-chain SpendGuard enforcement—100% covered by unit tests with real `StellarAssetClient` balances.
-* **Preview / Fallback:** If `app/.env.local` is not configured with a deployed `RABAZ_CONTRACT_ID`, the UI runs transparently in `local-preview` mode with illustrative USD/NGN/XLM FX rates so judges can test every flow immediately.
+### Optional Environment Variables (`app/.env.local`)
+To run your own Testnet instance locally, run `npm run contract:deploy:testnet` (which deploys `rabaz-core`, funds Testnet accounts via Friendbot, and writes `app/.env.local`), then add:
+* `RABAZ_ADMIN_SECRET` & `RABAZ_AGENT_SECRET` — Testnet signing keys for pure `@stellar/stellar-sdk` RPC submission.
+* `PAYSTACK_SECRET_KEY` — Paystack Test (`sk_test_...`) or Live secret key to enable real Nigerian bank NUBAN verification & NIP transfers.
+* `RABAZ_SESSION_SECRET` — Random secret for signing `HttpOnly` session cookies.
+
+---
+
+## Honest Status (Testnet vs. Production)
+* **100% Live & Verified:** Protocol 30 Soroban contract on Stellar Testnet, real SAC token transfers for atomic splits, escrow lock/release/refund, on-chain SpendGuard + kill-switch, per-user Friendbot-funded Stellar wallets, live CoinGecko FX rates, live Horizon incoming deposits, and live Paystack NUBAN/Transfer API integration.
+* **Testnet Scope:** All on-chain transfers use free Stellar Testnet XLM. Paystack Live Mode third-party bank payouts require a CAC-registered Paystack business account; Paystack Test Mode (`sk_test_...`) allows full Transfer API verification without real fiat movement.
