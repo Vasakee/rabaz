@@ -290,10 +290,21 @@ export default function RabazHome() {
     window.speechSynthesis.speak(utter);
   }
 
-  function evaluateTranscript(text: string) {
+  function evaluateTranscript(text: string, mode: "type" | "voice" = inputMode) {
     setTranscript(text);
     if (!state) return;
     const intent = parseVoiceCommand(text, state.contacts);
+    if (mode === "type") {
+      // Typing executes directly — no extra voice preview step!
+      if (intent.kind === "unknown") {
+        setBanner({ type: "error", text: intent.suggestion });
+        return;
+      }
+      setParsedIntent(null);
+      void executeIntent(intent, false);
+      return;
+    }
+    // Voice mode shows the "Know Before You Pay" preview so user confirms speech recognition
     setParsedIntent(intent);
     if (intent.kind !== "unknown") {
       speakText(intent.summarySpeech);
@@ -362,66 +373,68 @@ export default function RabazHome() {
     rec.start();
   }
 
-  async function confirmVoiceIntent() {
-    if (!parsedIntent || parsedIntent.kind === "unknown") return;
+  async function executeIntent(intent: ParsedVoiceIntent, withSpeech = true) {
+    if (intent.kind === "unknown") return;
     setBusy(true);
     setBanner(null);
     try {
-      if (parsedIntent.kind === "split_payment") {
+      if (intent.kind === "split_payment") {
         const res = await fetch("/api/split", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            amountUsd: parsedIntent.amountUsd,
-            splits: parsedIntent.splits.map((s) => ({
+            amountUsd: intent.amountUsd,
+            splits: intent.splits.map((s) => ({
               recipientId: s.recipientId,
               bps: s.bps,
             })),
-            memo: parsedIntent.memo,
+            memo: intent.memo,
           }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
         setBanner({
           type: "success",
-          text: `Settled ${formatUsd(parsedIntent.amountUsd)} (${formatNgn(parsedIntent.amountUsd)}) atomically in ${(data.receipt.settlementMs / 1000).toFixed(2)}s · Receipt ${data.receipt.id}`,
+          text: `Settled ${formatUsd(intent.amountUsd)} (${formatNgn(intent.amountUsd)}) atomically in ${(data.receipt.settlementMs / 1000).toFixed(2)}s · Receipt ${data.receipt.id}`,
           explorerUrl: data.receipt.explorerUrl,
         });
-        speakText("Payment settled on Stellar.");
+        if (withSpeech) speakText("Payment settled on Stellar.");
         setParsedIntent(null);
-      } else if (parsedIntent.kind === "create_escrow") {
+        setTranscript("");
+      } else if (intent.kind === "create_escrow") {
         const res = await fetch("/api/escrow", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            recipientId: parsedIntent.recipientId,
-            splitRecipientId: parsedIntent.splitRecipientId,
-            splitBps: parsedIntent.splitBps,
-            amountUsd: parsedIntent.amountUsd,
-            title: parsedIntent.title,
-            deadlineHours: parsedIntent.deadlineHours,
+            recipientId: intent.recipientId,
+            splitRecipientId: intent.splitRecipientId,
+            splitBps: intent.splitBps,
+            amountUsd: intent.amountUsd,
+            title: intent.title,
+            deadlineHours: intent.deadlineHours,
           }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
         setBanner({
           type: "success",
-          text: `Locked ${formatUsd(parsedIntent.amountUsd)} in Soroban Smart Escrow #${data.escrow.id} for ${parsedIntent.recipientName}.`,
+          text: `Locked ${formatUsd(intent.amountUsd)} in Soroban Smart Escrow #${data.escrow.id} for ${intent.recipientName}.`,
           explorerUrl: data.receipt.explorerUrl,
         });
-        speakText("Escrow locked on Stellar.");
+        if (withSpeech) speakText("Escrow locked on Stellar.");
         setParsedIntent(null);
-      } else if (parsedIntent.kind === "bank_transfer") {
+        setTranscript("");
+      } else if (intent.kind === "bank_transfer") {
         const res = await fetch("/api/send", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             destinationType: "bank",
-            bankCode: parsedIntent.bankCode,
-            accountNumber: parsedIntent.accountNumber,
-            amountNgn: parsedIntent.amountNgn,
-            savingsSplitPct: parsedIntent.savingsSplitPct,
-            narration: parsedIntent.rawText,
+            bankCode: intent.bankCode,
+            accountNumber: intent.accountNumber,
+            amountNgn: intent.amountNgn,
+            savingsSplitPct: intent.savingsSplitPct,
+            narration: intent.rawText,
           }),
         });
         const data = await res.json();
@@ -431,73 +444,79 @@ export default function RabazHome() {
           text: `Sent ₦${data.bankPayout.amountNgn.toLocaleString()} to ${data.bankPayout.accountName} (${data.bankPayout.bankName}) · Ref ${data.bankPayout.nipReference} · Receipt ${data.receipt.id}`,
           explorerUrl: data.receipt.explorerUrl,
         });
-        speakText("Bank transfer settled via Stellar.");
+        if (withSpeech) speakText("Bank transfer settled via Stellar.");
         setParsedIntent(null);
-      } else if (parsedIntent.kind === "wallet_transfer") {
+        setTranscript("");
+      } else if (intent.kind === "wallet_transfer") {
         const res = await fetch("/api/send", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             destinationType: "wallet",
-            walletAddress: parsedIntent.walletAddress,
-            amountUsd: parsedIntent.amountUsd,
-            savingsSplitPct: parsedIntent.savingsSplitPct,
-            narration: parsedIntent.rawText,
+            walletAddress: intent.walletAddress,
+            amountUsd: intent.amountUsd,
+            savingsSplitPct: intent.savingsSplitPct,
+            narration: intent.rawText,
           }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
         setBanner({
           type: "success",
-          text: `Sent ${formatUsd(parsedIntent.amountUsd)} to ${parsedIntent.walletAddress.slice(0, 6)}…${parsedIntent.walletAddress.slice(-6)} · Receipt ${data.receipt.id}`,
+          text: `Sent ${formatUsd(intent.amountUsd)} to ${intent.walletAddress.slice(0, 6)}…${intent.walletAddress.slice(-6)} · Receipt ${data.receipt.id}`,
           explorerUrl: data.receipt.explorerUrl,
         });
-        speakText("Wallet transfer settled on Stellar.");
+        if (withSpeech) speakText("Wallet transfer settled on Stellar.");
         setParsedIntent(null);
-      } else if (parsedIntent.kind === "schedule_payment") {
+        setTranscript("");
+      } else if (intent.kind === "schedule_payment") {
         const res = await fetch("/api/schedules", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: `Agent: ${parsedIntent.rawText.slice(0, 55)}`,
-            destinationType: parsedIntent.destinationType,
-            bankCode: parsedIntent.bankCode,
-            accountNumber: parsedIntent.accountNumber,
-            walletAddress: parsedIntent.walletAddress,
-            amountUsd: parsedIntent.amountUsd,
-            amountNgn: parsedIntent.amountNgn,
-            cadence: parsedIntent.cadence,
-            scheduledAt: parsedIntent.scheduledAt,
-            requireApproval: parsedIntent.requireApproval,
+            title: `Agent: ${intent.rawText.slice(0, 55)}`,
+            destinationType: intent.destinationType,
+            bankCode: intent.bankCode,
+            accountNumber: intent.accountNumber,
+            walletAddress: intent.walletAddress,
+            amountUsd: intent.amountUsd,
+            amountNgn: intent.amountNgn,
+            cadence: intent.cadence,
+            scheduledAt: intent.scheduledAt,
+            requireApproval: intent.requireApproval,
           }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Could not schedule payment");
         setBanner({
           type: "success",
-          text: `Scheduled for ${parsedIntent.scheduledLabel}! When the time arrives, your rabaz agent will ask for your permission before sending.`,
+          text: `Scheduled for ${intent.scheduledLabel}! When the time arrives, your rabaz agent will ask for your permission before sending.`,
         });
-        speakText(
-          `Scheduled. I will ask for your permission ${parsedIntent.scheduledLabel} before sending.`
-        );
+        if (withSpeech) {
+          speakText(
+            `Scheduled. I will ask for your permission ${intent.scheduledLabel} before sending.`
+          );
+        }
         setParsedIntent(null);
-      } else if (parsedIntent.kind === "toggle_freeze") {
+        setTranscript("");
+      } else if (intent.kind === "toggle_freeze") {
         const res = await fetch("/api/agent/freeze", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ frozen: parsedIntent.frozen }),
+          body: JSON.stringify({ frozen: intent.frozen }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
         setBanner({
           type: "success",
-          text: parsedIntent.frozen
+          text: intent.frozen
             ? "Kill-Switch activated: AI Agent frozen on-chain."
             : "AI Agent unfrozen and ready.",
           explorerUrl: data.explorerUrl,
         });
-        speakText(parsedIntent.frozen ? "Agent frozen." : "Agent unfrozen.");
+        if (withSpeech) speakText(intent.frozen ? "Agent frozen." : "Agent unfrozen.");
         setParsedIntent(null);
+        setTranscript("");
       }
       await loadState();
     } catch (err) {
@@ -508,6 +527,11 @@ export default function RabazHome() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function confirmVoiceIntent() {
+    if (!parsedIntent || parsedIntent.kind === "unknown") return;
+    await executeIntent(parsedIntent, true);
   }
 
   async function handleCreateEscrow(e: React.FormEvent) {
@@ -1277,11 +1301,15 @@ export default function RabazHome() {
                       className="w-full bg-transparent px-3 py-2 text-sm text-[#0a0f1e] placeholder-neutral-400 focus:outline-none"
                     />
                     <button
-                      onClick={() => evaluateTranscript(transcript)}
-                      disabled={!transcript.trim()}
-                      className="shrink-0 rounded-xl bg-[#0a0f1e] px-4 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-40"
+                      onClick={() => evaluateTranscript(transcript, inputMode)}
+                      disabled={!transcript.trim() || busy}
+                      className="shrink-0 rounded-xl bg-[#047857] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#065f46] disabled:opacity-40"
                     >
-                      Preview
+                      {busy
+                        ? "Settling…"
+                        : inputMode === "type"
+                          ? "Run"
+                          : "Preview Voice"}
                     </button>
                   </div>
                 </div>
@@ -1289,21 +1317,27 @@ export default function RabazHome() {
                 {/* 1-Click Sample Voice Chips */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs text-neutral-500">
-                    <span>Tap to simulate a voice command:</span>
-                    <button
-                      onClick={() => setVoiceReadback((v) => !v)}
-                      className="inline-flex items-center gap-1 font-medium text-neutral-600 hover:text-[#0a0f1e]"
-                    >
-                      {voiceReadback ? (
-                        <>
-                          <Volume2 className="h-3.5 w-3.5 text-emerald-600" /> Voice readback on
-                        </>
-                      ) : (
-                        <>
-                          <VolumeX className="h-3.5 w-3.5" /> Muted
-                        </>
-                      )}
-                    </button>
+                    <span>
+                      {inputMode === "type"
+                        ? "Tap a sample command to run:"
+                        : "Tap to preview a voice command:"}
+                    </span>
+                    {inputMode === "voice" && (
+                      <button
+                        onClick={() => setVoiceReadback((v) => !v)}
+                        className="inline-flex items-center gap-1 font-medium text-neutral-600 hover:text-[#0a0f1e]"
+                      >
+                        {voiceReadback ? (
+                          <>
+                            <Volume2 className="h-3.5 w-3.5 text-emerald-600" /> Voice readback on
+                          </>
+                        ) : (
+                          <>
+                            <VolumeX className="h-3.5 w-3.5" /> Muted
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {SAMPLE_VOICE_COMMANDS.map((cmd) => (
