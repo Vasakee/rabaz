@@ -46,27 +46,47 @@ export interface ScheduledPayment {
   lastExplorerUrl?: string;
 }
 
-function signToken(userId: string): string {
-  const sig = crypto
-    .createHmac("sha256", SESSION_SECRET)
-    .update(userId)
-    .digest("hex");
-  return `${userId}.${sig}`;
+function deriveKey(): Buffer {
+  return crypto.createHash("sha256").update(SESSION_SECRET).digest();
 }
 
-function verifyToken(token: string): string | null {
-  const parts = token.split(".");
-  if (parts.length !== 2) return null;
-  const [userId, sig] = parts;
-  const expected = crypto
-    .createHmac("sha256", SESSION_SECRET)
-    .update(userId)
-    .digest("hex");
-  if (sig.length !== expected.length) return null;
-  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+function sealSession(user: UserAccount): string {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", deriveKey(), iv);
+  const payload = JSON.stringify({
+    id: user.id,
+    fullName: user.fullName,
+    email: user.email,
+    stellarAddress: user.stellarAddress,
+    stellarSecret: user.stellarSecret,
+    createdAt: user.createdAt,
+  });
+  const encrypted = Buffer.concat([cipher.update(payload, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString("base64url")}.${tag.toString("base64url")}.${encrypted.toString("base64url")}`;
+}
+
+function unsealSession(token: string): UserAccount | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const [ivB64, tagB64, dataB64] = parts;
+    const decipher = crypto.createDecipheriv(
+      "aes-256-gcm",
+      deriveKey(),
+      Buffer.from(ivB64, "base64url")
+    );
+    decipher.setAuthTag(Buffer.from(tagB64, "base64url"));
+    const decrypted = Buffer.concat([
+      decipher.update(Buffer.from(dataB64, "base64url")),
+      decipher.final(),
+    ]).toString("utf8");
+    const parsed = JSON.parse(decrypted) as UserAccount;
+    if (!parsed.id || !parsed.email || !parsed.stellarAddress) return null;
+    return parsed;
+  } catch {
     return null;
   }
-  return userId;
 }
 
 export function toPublicUser(u: UserAccount): PublicUser {
@@ -122,12 +142,33 @@ export async function getCurrentUserAccount(): Promise<UserAccount | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const userId = verifyToken(token);
-  if (!userId) return null;
-  const row = getDb()
-    .prepare("SELECT * FROM users WHERE id = ?")
-    .get(userId) as Record<string, unknown> | undefined;
-  return row ? rowToUser(row) : null;
+  const sealed = unsealSession(token);
+  if (!sealed) return null;
+
+  // Ensure user also exists in this instance's SQLite DB if available
+  try {
+    const db = getDb();
+    const existing = db
+      .prepare("SELECT id FROM users WHERE id = ?")
+      .get(sealed.id);
+    if (!existing) {
+      db.prepare(
+        `INSERT OR IGNORE INTO users (id, full_name, email, stellar_address, stellar_secret, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      ).run(
+        sealed.id,
+        sealed.fullName,
+        sealed.email,
+        sealed.stellarAddress,
+        sealed.stellarSecret,
+        sealed.createdAt
+      );
+    }
+  } catch {
+    // stateless cookie remains authoritative even if /tmp is unavailable
+  }
+
+  return sealed;
 }
 
 export async function getCurrentUser(): Promise<PublicUser | null> {
@@ -162,10 +203,11 @@ export async function getActiveSigner(): Promise<{
   };
 }
 
-export async function setSessionCookie(userId: string): Promise<void> {
+export async function setSessionCookie(user: UserAccount): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, signToken(userId), {
+  cookieStore.set(SESSION_COOKIE, sealSession(user), {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 7,

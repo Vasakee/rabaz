@@ -23,7 +23,7 @@ export async function POST(req: Request) {
 
   if (body.action === "demo") {
     const demo = ensureDemoUser();
-    await setSessionCookie(demo.id);
+    await setSessionCookie(demo);
     return NextResponse.json({ ok: true, user: toPublicUser(demo) });
   }
 
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     if (!res.ok || !res.user) {
       return NextResponse.json({ error: res.error }, { status: 400 });
     }
-    await setSessionCookie(res.user.id);
+    await setSessionCookie(res.user);
     return NextResponse.json({
       ok: true,
       isNew: res.isNew,

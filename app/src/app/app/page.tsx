@@ -815,6 +815,9 @@ export default function RabazHome() {
       }
       setUser(data.user);
       setAuthModalOpen(false);
+      if (typeof window !== "undefined" && window.location.search.includes("auth=1")) {
+        window.history.replaceState({}, "", "/app");
+      }
       setBanner({
         type: "success",
         text: data.isNew
@@ -840,6 +843,9 @@ export default function RabazHome() {
       if (res.ok) {
         setUser(data.user);
         setAuthModalOpen(false);
+        if (typeof window !== "undefined" && window.location.search.includes("auth=1")) {
+          window.history.replaceState({}, "", "/app");
+        }
         setBanner({
           type: "success",
           text: `Signed in as ${data.user.fullName} (demo@rabaz.xyz).`,
