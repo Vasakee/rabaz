@@ -19,6 +19,7 @@ import {
   LogOut,
   Mic,
   MicOff,
+  MoreHorizontal,
   Play,
   Receipt,
   RefreshCw,
@@ -122,6 +123,7 @@ export default function RabazHome() {
   const [state, setState] = useState<StateResponse | null>(null);
   const [tab, setTab] = useState<TabKey>("voice");
   const [escrowSubTab, setEscrowSubTab] = useState<"milestones" | "single">("milestones");
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
@@ -1118,16 +1120,16 @@ export default function RabazHome() {
       {/* CLEAN FINTECH HEADER (2-TIER: SLIM TOP BAR + BREATHABLE TAB STRIP) */}
       <header className="sticky top-0 z-30 border-b border-[#e2e8f0] bg-white/95 backdrop-blur-md">
         {/* Top Row: Brand + 3 Clean Controls */}
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link
             href="/"
-            className="flex items-center gap-1.5 text-xl font-bold tracking-tight text-[#0f172a]"
+            className="flex items-center gap-1.5 text-lg font-bold tracking-tight text-[#0f172a] sm:text-xl"
           >
             <span>rabaz</span>
             <span className="h-2 w-2 rounded-xs bg-[#047857]" />
           </Link>
 
-          <div className="flex items-center gap-2.5 text-xs">
+          <div className="flex items-center gap-2 text-xs sm:gap-2.5">
             {/* Combined Live Balance + Network Status Pill (links to Contract on Stellar Expert) */}
             {state?.walletBalanceXlm !== null && state?.walletBalanceXlm !== undefined && (
               <a
@@ -1135,9 +1137,9 @@ export default function RabazHome() {
                 target="_blank"
                 rel="noreferrer"
                 title={`Live Stellar Testnet · ${state.walletBalanceXlm.toFixed(2)} XLM · Click to inspect rabaz-core contract`}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#e2e8f0] bg-[#f4f6fb] px-3 py-1.5 font-mono text-xs font-semibold text-[#0a0f1e] tabular-nums transition hover:border-[#047857]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-[#f4f6fb] px-2.5 py-1.5 font-mono text-xs font-semibold text-[#0a0f1e] tabular-nums transition hover:border-[#047857] sm:gap-2 sm:px-3"
               >
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
                 <span>
                   {formatUsd(state.walletBalanceXlm * (state.rates?.usdPerXlm || 0.25))}
                 </span>
@@ -1150,9 +1152,9 @@ export default function RabazHome() {
             <ThemeToggle />
 
             {user ? (
-              <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-[#f4f6fb] py-1 pl-2.5 pr-1.5 text-xs">
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-[#f4f6fb] py-1 pl-2 pr-1 text-xs sm:pl-2.5 sm:pr-1.5">
                 <User className="h-3.5 w-3.5 text-emerald-600" />
-                <span className="max-w-[110px] truncate font-semibold text-[#0a0f1e]">
+                <span className="hidden max-w-[110px] truncate font-semibold text-[#0a0f1e] sm:inline">
                   {user.fullName}
                 </span>
                 <button
@@ -1166,7 +1168,7 @@ export default function RabazHome() {
             ) : (
               <button
                 onClick={() => setAuthModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#047857] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#065f46]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#047857] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#065f46] sm:px-3.5"
               >
                 Sign in
               </button>
@@ -1174,8 +1176,8 @@ export default function RabazHome() {
           </div>
         </div>
 
-        {/* Bottom Row: Clean Horizontal Tab Strip */}
-        <div className="mx-auto max-w-6xl overflow-x-auto px-5">
+        {/* Bottom Row: Clean Horizontal Tab Strip (Desktop & Tablet) */}
+        <div className="mx-auto hidden max-w-6xl overflow-x-auto no-scrollbar px-6 md:block">
           <nav className="flex items-center gap-1">
             {navItems.map((item) => (
               <button
@@ -1205,7 +1207,7 @@ export default function RabazHome() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 py-8">
+      <main className="mx-auto max-w-6xl px-4 pb-24 pt-5 sm:px-6 sm:pt-8 md:pb-10">
         {/* LIVE AGENT PERMISSION REQUEST BANNER (HUMAN-IN-THE-LOOP) */}
         {awaitingSchedules.length > 0 && (
           <div className="mb-6 space-y-3">
@@ -1298,23 +1300,18 @@ export default function RabazHome() {
 
         {/* TAB 1: VOICE-TO-PAY STUDIO */}
         {tab === "voice" && (
-          <div className="space-y-8">
-            <section className="grid items-center gap-8 rounded-3xl border border-[#e2e8f0] bg-white p-7 shadow-xs lg:grid-cols-12 lg:p-10">
-              <div className="space-y-5 lg:col-span-7">
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    TYPE OR SPEAK · NGN BANKS · STELLAR WALLETS
-                  </div>
-
-                  <div className="inline-flex rounded-full border border-[#e2e8f0] bg-[#eef2f9] p-0.5 text-xs">
+          <div className="space-y-6 sm:space-y-8">
+            <section className="grid items-center gap-6 rounded-2xl border border-[#e2e8f0] bg-white p-5 sm:p-7 lg:grid-cols-12 lg:gap-8 lg:p-10">
+              <div className="space-y-4 sm:space-y-5 lg:col-span-7">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="inline-flex rounded-xl border border-[#e2e8f0] bg-[#eef2f9] p-1 text-xs">
                     <button
                       type="button"
                       onClick={() => setInputMode("type")}
-                      className={`rounded-full px-3 py-1 font-semibold transition ${
+                      className={`rounded-lg px-3.5 py-1.5 font-semibold transition ${
                         inputMode === "type"
-                          ? "bg-[#0a0f1e] text-white"
-                          : "text-neutral-600"
+                          ? "bg-[#047857] text-white"
+                          : "text-neutral-600 hover:text-[#0a0f1e]"
                       }`}
                     >
                       Type to Pay
@@ -1322,27 +1319,26 @@ export default function RabazHome() {
                     <button
                       type="button"
                       onClick={() => setInputMode("voice")}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-semibold transition ${
                         inputMode === "voice"
-                          ? "bg-[#0a0f1e] text-white"
-                          : "text-neutral-600"
+                          ? "bg-[#047857] text-white"
+                          : "text-neutral-600 hover:text-[#0a0f1e]"
                       }`}
                     >
-                      <Mic className="h-3 w-3" /> Voice to Pay
+                      <Mic className="h-3.5 w-3.5" /> Voice to Pay
                     </button>
                   </div>
                 </div>
 
-                <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-[#0a0f1e] sm:text-5xl">
+                <h1 className="text-2xl font-bold leading-[1.12] tracking-tight text-[#0a0f1e] sm:text-4xl lg:text-5xl">
                   Type it or say it.
                   <br />
                   Settle in 5 seconds.
                 </h1>
 
-                <p className="max-w-xl text-base leading-relaxed text-neutral-600">
-                  Programmable money for people, businesses, and AI agents. Speak a payment in
-                  USD or Naira, auto-split to collaborators or savings, or lock funds in Soroban
-                  escrow—verified before a single stroop moves.
+                <p className="max-w-xl text-sm leading-relaxed text-neutral-600 sm:text-base">
+                  Send to Nigerian banks or Stellar wallets in USD or Naira, auto-split payouts, or
+                  lock milestone contracts in Soroban escrow.
                 </p>
 
                 {/* Voice + Text Input Bar */}
@@ -1399,12 +1395,12 @@ export default function RabazHome() {
                       </button>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible">
                     {SAMPLE_VOICE_COMMANDS.map((cmd) => (
                       <button
                         key={cmd}
                         onClick={() => evaluateTranscript(cmd)}
-                        className="rounded-full border border-[#cbd5e1] bg-[#f4f6fb] px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:border-[#0a0f1e] hover:bg-white"
+                        className="shrink-0 rounded-full border border-[#cbd5e1] bg-[#f4f6fb] px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:border-[#0a0f1e] hover:bg-white sm:shrink"
                       >
                         “{cmd}”
                       </button>
@@ -2302,7 +2298,7 @@ export default function RabazHome() {
 
                 {schedType === "bank" ? (
                   <>
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <label className="block">
                         <span className="font-semibold text-neutral-700">Bank</span>
                         <select
@@ -2364,7 +2360,7 @@ export default function RabazHome() {
                   </>
                 )}
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <label className="block">
                     <span className="font-semibold text-neutral-700">Exact Date &amp; Time</span>
                     <input
@@ -2601,7 +2597,7 @@ export default function RabazHome() {
                   />
                 </label>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
                     <span className="font-medium text-neutral-700">Recipient</span>
                     <select
@@ -2629,7 +2625,7 @@ export default function RabazHome() {
                   </label>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
                     <span className="font-medium text-neutral-700">Auto-Split On Release</span>
                     <select
@@ -2759,7 +2755,7 @@ export default function RabazHome() {
                     className="mt-1 w-full rounded-xl border border-[#cbd5e1] bg-[#f4f6fb] px-3 py-2 text-sm"
                   />
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
                     <span className="font-medium text-neutral-700">Amount (USD)</span>
                     <input
@@ -3135,6 +3131,137 @@ export default function RabazHome() {
           </div>
         </div>
       )}
+
+      {/* MOBILE "MORE" DRAWER SHEET */}
+      {mobileMoreOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-black/40 backdrop-blur-xs md:hidden"
+          onClick={() => setMobileMoreOpen(false)}
+        >
+          <div
+            className="w-full rounded-t-3xl border-t border-[#e2e8f0] bg-white p-5 pb-8 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-neutral-300" />
+            <div className="mb-3 flex items-center justify-between">
+              <span className="text-sm font-bold text-[#0a0f1e]">More Tools</span>
+              <button
+                type="button"
+                onClick={() => setMobileMoreOpen(false)}
+                className="rounded-lg p-1 text-neutral-500 hover:bg-neutral-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {(
+                [
+                  {
+                    key: "schedules" as TabKey,
+                    label: "Schedules",
+                    desc: "Timed agent payouts",
+                    icon: <CalendarClock className="h-4 w-4" />,
+                    badge: awaitingSchedules.length || undefined,
+                  },
+                  {
+                    key: "invoices" as TabKey,
+                    label: "Invoices",
+                    desc: "Payable links",
+                    icon: <FileText className="h-4 w-4" />,
+                  },
+                  {
+                    key: "agents" as TabKey,
+                    label: "AI Agents",
+                    desc: "SpendGuard caps",
+                    icon: <Bot className="h-4 w-4" />,
+                  },
+                  {
+                    key: "receipts" as TabKey,
+                    label: "Receipts",
+                    desc: "On-chain ledger",
+                    icon: <Receipt className="h-4 w-4" />,
+                    badge: state?.receipts.length || undefined,
+                  },
+                ]
+              ).map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => {
+                    setTab(item.key);
+                    setMobileMoreOpen(false);
+                  }}
+                  className={`flex flex-col items-start gap-1 rounded-2xl border p-3.5 text-left transition ${
+                    tab === item.key
+                      ? "border-[#047857] bg-emerald-50 text-[#0a0f1e]"
+                      : "border-[#e2e8f0] bg-[#f4f6fb] text-[#0a0f1e]"
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between">
+                    <span className="text-[#047857]">{item.icon}</span>
+                    {item.badge ? (
+                      <span className="rounded-full bg-[#047857] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        {item.badge}
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="mt-1 text-xs font-bold">{item.label}</span>
+                  <span className="text-[11px] text-neutral-500">{item.desc}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MOBILE FIXED BOTTOM NAVIGATION BAR */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e2e8f0] bg-white/95 backdrop-blur-md md:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-5 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5">
+          {(
+            [
+              { key: "voice" as TabKey, label: "Pay", icon: <Mic className="h-4 w-4" /> },
+              { key: "send" as TabKey, label: "Send", icon: <Send className="h-4 w-4" /> },
+              { key: "receive" as TabKey, label: "Receive", icon: <ArrowDownLeft className="h-4 w-4" /> },
+              { key: "escrow" as TabKey, label: "Escrow", icon: <Split className="h-4 w-4" /> },
+            ]
+          ).map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => {
+                setTab(item.key);
+                setMobileMoreOpen(false);
+              }}
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition ${
+                tab === item.key
+                  ? "text-[#047857]"
+                  : "text-neutral-500 hover:text-[#0a0f1e]"
+              }`}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setMobileMoreOpen((v) => !v)}
+            className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition ${
+              ["schedules", "invoices", "agents", "receipts"].includes(tab) || mobileMoreOpen
+                ? "text-[#047857]"
+                : "text-neutral-500 hover:text-[#0a0f1e]"
+            }`}
+          >
+            <MoreHorizontal className="h-4 w-4" />
+            <span>More</span>
+            {awaitingSchedules.length > 0 && (
+              <span className="absolute right-3 top-1 h-2 w-2 rounded-full bg-amber-500" />
+            )}
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }

@@ -163,7 +163,7 @@ export function MilestoneContractsPanel({
       {/* Left: Create Milestone Contract */}
       <form
         onSubmit={handleCreate}
-        className="space-y-4 rounded-3xl border border-[#e2e8f0] bg-white p-6 lg:col-span-5"
+        className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 lg:col-span-5"
       >
         <div>
           <h2 className="text-lg font-bold">Offer a Milestone Contract</h2>
@@ -297,13 +297,13 @@ export function MilestoneContractsPanel({
             {milestones.map((m, idx) => (
               <div
                 key={idx}
-                className="flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2"
+                className="flex flex-wrap items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2 sm:flex-nowrap"
               >
                 <input
                   value={m.title}
                   onChange={(e) => updateMilestone(idx, { title: e.target.value })}
                   placeholder={`Milestone ${idx + 1}`}
-                  className="min-w-0 flex-1 rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs"
+                  className="min-w-[160px] flex-1 rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs"
                 />
                 <div className="flex items-center gap-1">
                   <input
@@ -398,7 +398,7 @@ export function MilestoneContractsPanel({
             return (
               <div
                 key={c.id}
-                className="space-y-4 rounded-3xl border border-[#e2e8f0] bg-white p-5"
+                className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -493,12 +493,12 @@ export function MilestoneContractsPanel({
                         </div>
 
                         {m.status === "pending" ? (
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                             <button
                               type="button"
                               disabled={busyKey !== null}
                               onClick={() => handleSettle(c.id, m.index, "approve")}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
+                              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50 sm:flex-initial sm:py-1.5"
                             >
                               {busyKey === approveKey ? (
                                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -511,7 +511,7 @@ export function MilestoneContractsPanel({
                               type="button"
                               disabled={busyKey !== null}
                               onClick={() => handleSettle(c.id, m.index, "reject")}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+                              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50 sm:flex-initial sm:py-1.5"
                             >
                               {busyKey === rejectKey ? (
                                 <RefreshCw className="h-3.5 w-3.5 animate-spin" />

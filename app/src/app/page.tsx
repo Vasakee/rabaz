@@ -18,14 +18,14 @@ import {
 
 const CONTRACT_ID =
   process.env.RABAZ_CONTRACT_ID ||
-  "CCTE2A4WM7RDUDQQ6WPMHQEX36ULVXUJLQWFZPUXBWNSDVTW5HXJXPOR";
+  "CDFYLHFXM35WXHBTA3PTCSOPXUXUQAAO4DZS5S4SZ42ZVEBXKFMFCXQ3";
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white text-[#0f172a]">
       {/* MINIMAL HEADER */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="flex items-center gap-10">
             <Link
               href="/"
@@ -71,36 +71,36 @@ export default function LandingPage() {
 
       {/* HERO — CLEAN, TYPOGRAPHIC, ZERO GRADIENTS */}
       <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-6xl px-6 pb-20 pt-16 lg:pt-24">
-          <div className="grid items-center gap-14 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-7">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pb-20 sm:pt-16 lg:pt-24">
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="space-y-5 sm:space-y-6 lg:col-span-7">
               <div className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-[#f7f8fa] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" />
                 Stellar Protocol 30 · Naira &amp; Global Stablecoins
               </div>
 
-              <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-[#0f172a] sm:text-6xl">
+              <h1 className="text-3xl font-bold leading-[1.1] tracking-tight text-[#0f172a] sm:text-5xl lg:text-6xl">
                 Money that listens,
                 <br />
                 splits, and protects itself.
               </h1>
 
-              <p className="max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+              <p className="max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base lg:text-lg">
                 Send to any Nigerian bank or Stellar wallet by typing or speaking. Split payouts
-                automatically, lock milestones in Soroban escrow, schedule recurring transfers, and
-                set on-chain spending caps for AI agents.
+                automatically, lock milestone contracts in Soroban escrow, schedule recurring
+                transfers, and enforce on-chain spending caps for AI agents.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <Link
                   href="/app?auth=1"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#047857] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#065f46]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#047857] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#065f46] sm:w-auto"
                 >
                   Get started <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/app?tab=send"
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-[#0f172a] transition hover:border-[#0f172a]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-[#0f172a] transition hover:border-[#0f172a] sm:w-auto"
                 >
                   Send to NGN Bank or Wallet
                 </Link>
