@@ -133,10 +133,15 @@ async function invokeContractSdk(params: {
 
     return { ok: true, txHash: sent.hash, value };
   } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : String(err),
-    };
+    const raw = err instanceof Error ? err.message : String(err);
+    if (raw.includes("Error(Contract, #10)")) {
+      return {
+        ok: false,
+        error:
+          "Insufficient Testnet XLM balance (or recipient not allowlisted in SpendGuard). Note: 10,000 Testnet XLM is worth ~$1,100 USD at live market rates.",
+      };
+    }
+    return { ok: false, error: raw };
   }
 }
 

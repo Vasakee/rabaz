@@ -270,7 +270,7 @@ export function parseVoiceCommand(
     };
   }
 
-  // 1c. Nigerian Bank transfer intent (e.g. "Send 15000 naira to OPay 8031234568")
+  // 1c. Nigerian Bank transfer intent (e.g. "Send 15000 naira to OPay 8031234568" or "Send 2000 to OPay 9046824242")
   const nubanMatch = text.match(/\b(\d{10})\b/);
   const matchedBank = NIGERIAN_BANKS.find(
     (b) =>
@@ -279,8 +279,9 @@ export function parseVoiceCommand(
   );
   if (nubanMatch && matchedBank) {
     const accountNumber = nubanMatch[1];
+    const explicitUsd = /(\$|usd|dollars?|usdc|bucks?)/i.test(lower);
     const amountNgn =
-      currencyLabel === "NGN"
+      currencyLabel === "NGN" || !explicitUsd
         ? Math.round(originalAmount)
         : Math.round(amountUsd * NGN_PER_USD);
     return {
