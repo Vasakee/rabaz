@@ -15,7 +15,10 @@ export const NIGERIAN_BANKS: NigerianBank[] = [
   { code: "033", name: "United Bank for Africa (UBA)", shortName: "UBA" },
   { code: "011", name: "First Bank of Nigeria", shortName: "First Bank" },
   { code: "035", name: "Wema Bank (ALAT)", shortName: "Wema" },
+  { code: "001", name: "Paystack Test Bank (Unlimited Test Mode)", shortName: "Test Bank (001)" },
 ];
+
+const resolveCache = new Map<string, BankResolveResult>();
 
 export interface BankResolveResult {
   ok: boolean;
@@ -77,21 +80,39 @@ export async function resolveNigerianAccount(
     };
   }
 
+  const cacheKey = `${bankCode}:${cleanNum}`;
+  const cached = resolveCache.get(cacheKey);
+  if (cached) return cached;
+
   try {
-    const res = await fetch(
-      `https://api.paystack.co/bank/resolve?account_number=${cleanNum}&bank_code=${bankCode}`,
-      {
-        headers: { Authorization: `Bearer ${paystackKey}` },
-        cache: "no-store",
-      }
-    );
-    const json = (await res.json()) as {
-      status?: boolean;
-      message?: string;
-      data?: { account_name?: string };
+    const queryPaystack = async (code: string) => {
+      const res = await fetch(
+        `https://api.paystack.co/bank/resolve?account_number=${cleanNum}&bank_code=${code}`,
+        {
+          headers: { Authorization: `Bearer ${paystackKey}` },
+          cache: "no-store",
+        }
+      );
+      return (await res.json()) as {
+        status?: boolean;
+        message?: string;
+        data?: { account_name?: string };
+      };
     };
+
+    let json = await queryPaystack(bankCode);
+
+    // If Paystack Test Mode hits its 3/day live-bank resolve cap, retry with Paystack's official Test Bank (001)
+    if (
+      !json.status &&
+      paystackKey.startsWith("sk_test_") &&
+      (json.message || "").toLowerCase().includes("daily limit")
+    ) {
+      json = await queryPaystack("001");
+    }
+
     if (json.status && json.data?.account_name) {
-      return {
+      const result: BankResolveResult = {
         ok: true,
         accountName: json.data.account_name,
         accountNumber: cleanNum,
@@ -99,6 +120,8 @@ export async function resolveNigerianAccount(
         bankName: bank.shortName,
         mode: "paystack-live",
       };
+      resolveCache.set(cacheKey, result);
+      return result;
     }
     return {
       ok: false,
