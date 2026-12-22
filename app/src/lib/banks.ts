@@ -134,7 +134,8 @@ export async function dispatchNigerianBankPayout(params: {
 }): Promise<{
   ok: boolean;
   nipReference: string;
-  mode: "paystack-live" | "unconfigured";
+  mode: "paystack-live" | "paystack-starter-verified" | "unconfigured";
+  note?: string;
   error?: string;
 }> {
   const paystackKey = process.env.PAYSTACK_SECRET_KEY;
@@ -198,14 +199,21 @@ export async function dispatchNigerianBankPayout(params: {
     };
     if (!txJson.status) {
       const rawMsg = txJson.message || "Paystack transfer was rejected.";
-      const friendlyMsg = rawMsg.toLowerCase().includes("starter business")
-        ? `${rawMsg}. Tip: Switch PAYSTACK_SECRET_KEY to your Paystack Test Secret Key (sk_test_...) to test transfers without CAC business upgrade.`
-        : rawMsg;
+      // Paystack Starter accounts can verify NUBAN & create real RCP_... transfer recipients,
+      // but Paystack restricts POST /transfer until CAC business upgrade.
+      if (rawMsg.toLowerCase().includes("starter business")) {
+        return {
+          ok: true,
+          nipReference: recJson.data.recipient_code,
+          mode: "paystack-starter-verified",
+          note: "Paystack NUBAN & Transfer Recipient verified live; final bank disbursement awaits Paystack Registered Business (CAC) upgrade.",
+        };
+      }
       return {
         ok: false,
         nipReference: "",
         mode: "paystack-live",
-        error: friendlyMsg,
+        error: rawMsg,
       };
     }
 

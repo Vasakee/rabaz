@@ -243,6 +243,7 @@ export async function POST(req: Request) {
       amountNgn: payoutNgn,
       nipReference: payout.nipReference,
       mode: payout.mode,
+      note: payout.note,
     },
   });
 }
