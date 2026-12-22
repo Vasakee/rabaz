@@ -1291,8 +1291,8 @@ export default function RabazHome() {
         {/* TAB 1: VOICE-TO-PAY STUDIO */}
         {tab === "voice" && (
           <div className="space-y-6 sm:space-y-8">
-            <section className="grid items-center gap-6 rounded-2xl border border-[#e2e8f0] bg-white p-5 sm:p-7 lg:grid-cols-12 lg:gap-8 lg:p-10">
-              <div className="space-y-4 sm:space-y-5 lg:col-span-7">
+            <section className="grid items-center gap-6 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-7 lg:grid-cols-12 lg:gap-8 lg:p-10">
+              <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-7">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <div className="inline-flex rounded-xl border border-[#e2e8f0] bg-[#eef2f9] p-1 text-xs">
                     <button
@@ -1344,7 +1344,7 @@ export default function RabazHome() {
                         }
                       }}
                       placeholder='Try: "Send 25 dollars to Tunde, split 20 percent to savings"'
-                      className="w-full bg-transparent px-3 py-2 text-sm text-[#0a0f1e] placeholder-neutral-400 focus:outline-none"
+                      className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm text-[#0a0f1e] placeholder-neutral-400 focus:outline-none sm:px-3"
                     />
                     <button
                       onClick={() => evaluateTranscript(transcript, inputMode)}
@@ -1400,7 +1400,7 @@ export default function RabazHome() {
               </div>
 
               {/* Right: Tactile Microphone Orb OR "Know Before You Pay" Confirmation Card */}
-              <div className="lg:col-span-5">
+              <div className="min-w-0 lg:col-span-5">
                 {!parsedIntent ? (
                   inputMode === "voice" ? (
                     <div className="flex flex-col items-center justify-center rounded-3xl border border-[#e2e8f0] bg-[#f4f6fb] p-10 text-center">

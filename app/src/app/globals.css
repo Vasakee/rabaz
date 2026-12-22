@@ -27,6 +27,11 @@ body {
   scrollbar-width: none;
 }
 
+/* Prevent CSS Grid children with horizontal scroll/long strings from overflowing mobile cards */
+.grid > * {
+  min-width: 0;
+}
+
 /* Prevent iOS Safari zoom on input focus while keeping desktop crisp */
 @media (max-width: 640px) {
   input,
