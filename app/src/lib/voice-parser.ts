@@ -73,14 +73,13 @@ export function parseVoiceCommand(
     };
   }
 
-  // Extract amount + currency (USD or Naira)
+  // Extract amount + EXPLICIT currency (never guess currency when moving money!)
   const ngnMatch =
     lower.match(/(?:₦|ngn|naira)\s*([\d,]+(?:\.\d+)?)/i) ||
     lower.match(/([\d,]+(?:\.\d+)?)\s*(?:naira|ngn|kobo)/i);
   const usdMatch =
-    lower.match(/(?:\$|usd)\s*([\d,]+(?:\.\d+)?)/i) ||
-    lower.match(/([\d,]+(?:\.\d+)?)\s*(?:dollars?|usd|usdc|bucks?)/i) ||
-    lower.match(/\b(\d+(?:\.\d+)?)\b/);
+    lower.match(/(?:\$|usd|usdc)\s*([\d,]+(?:\.\d+)?)/i) ||
+    lower.match(/([\d,]+(?:\.\d+)?)\s*(?:dollars?|usd|usdc|bucks?)/i);
 
   let amountUsd = 0;
   let originalAmount = 0;
@@ -94,6 +93,15 @@ export function parseVoiceCommand(
     originalAmount = parseFloat(usdMatch[1].replace(/,/g, ""));
     amountUsd = Math.max(0.5, Number(originalAmount.toFixed(2)));
     currencyLabel = "USD";
+  } else {
+    const bareNumber = lower.match(/\b(\d+(?:\.\d+)?)\b/);
+    return {
+      kind: "unknown",
+      rawText: text,
+      suggestion: bareNumber
+        ? `Please specify the currency for "${bareNumber[1]}" (e.g., "${bareNumber[1]} naira" or "$${bareNumber[1]} USD") so rabaz never guesses the wrong currency.`
+        : 'Please include an amount and currency—for example: "Send 2000 naira to OPay 9046824242" or "Send $25 to Tunde, split 20% to savings".',
+    };
   }
 
   if (!amountUsd || Number.isNaN(amountUsd)) {
@@ -101,7 +109,7 @@ export function parseVoiceCommand(
       kind: "unknown",
       rawText: text,
       suggestion:
-        'Try saying: "Send 25 dollars to Tunde, split 20 percent to savings" or "Escrow 80 dollars for Maya for brand design".',
+        'Please include a valid amount and currency—for example: "Send 2000 naira to OPay 9046824242" or "Send $25 to Tunde".',
     };
   }
 
@@ -279,9 +287,8 @@ export function parseVoiceCommand(
   );
   if (nubanMatch && matchedBank) {
     const accountNumber = nubanMatch[1];
-    const explicitUsd = /(\$|usd|dollars?|usdc|bucks?)/i.test(lower);
     const amountNgn =
-      currencyLabel === "NGN" || !explicitUsd
+      currencyLabel === "NGN"
         ? Math.round(originalAmount)
         : Math.round(amountUsd * NGN_PER_USD);
     return {
