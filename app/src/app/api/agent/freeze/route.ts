@@ -1,22 +1,26 @@
 import { NextResponse } from "next/server";
+import { getLiveRates } from "@/lib/rates";
 import {
   explorerTxUrl,
   isOnChainConfigured,
   setAgentFrozenOnChain,
 } from "@/lib/stellar";
-import { getStore } from "@/lib/store";
+import { getPersistedAgentPolicy, saveAgentPolicy } from "@/lib/store";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   const body = (await req.json()) as { frozen?: boolean };
   const frozen = Boolean(body.frozen);
-  const store = getStore();
-  store.agentPolicy.frozen = frozen;
+  const rates = await getLiveRates();
+  const policy = await getPersistedAgentPolicy(rates.xlmUsd);
 
   if (isOnChainConfigured()) {
-    const res = await setAgentFrozenOnChain(store.agentPolicy.agent, frozen);
+    const res = await setAgentFrozenOnChain(policy.agent, frozen);
     if (!res.ok) {
       return NextResponse.json({ ok: false, error: res.error }, { status: 500 });
     }
+    await saveAgentPolicy({ ...policy, frozen, txHash: res.txHash });
     return NextResponse.json({
       ok: true,
       frozen,
@@ -26,5 +30,6 @@ export async function POST(req: Request) {
     });
   }
 
+  await saveAgentPolicy({ ...policy, frozen });
   return NextResponse.json({ ok: true, frozen, onChain: false });
 }

@@ -134,6 +134,22 @@ export interface AgentPolicyRecord {
   spentTodayStroops: number;
   allowedRecipients: string[];
   frozen: boolean;
+  txHash?: string;
+}
+
+export interface AgentApprovalRecord {
+  id: string;
+  agentAddress: string;
+  recipientName: string;
+  recipientAddress: string;
+  amountUsd: number;
+  amountStroops: number;
+  purpose: string;
+  riskReason: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: number;
+  txHash?: string;
+  explorerUrl?: string;
 }
 
 export interface MilestoneItemRecord {

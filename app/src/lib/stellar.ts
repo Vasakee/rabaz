@@ -516,6 +516,37 @@ export async function rejectMilestoneOnChain(params: {
   };
 }
 
+export async function setAgentPolicyOnChain(params: {
+  ownerAddress: string;
+  agentAddress: string;
+  maxPerTxStroops: number;
+  dailyLimitStroops: number;
+  allowedRecipients: string[];
+  signerSecret?: string;
+}): Promise<{ ok: boolean; txHash?: string; error?: string }> {
+  if (!isOnChainConfigured()) return { ok: false, error: "Not configured" };
+
+  const signerSecret = params.signerSecret || process.env.RABAZ_ADMIN_SECRET;
+  if (!signerSecret) {
+    return { ok: false, error: "Missing owner signer secret." };
+  }
+
+  const res = await invokeContractSdk({
+    signerSecret,
+    method: "set_agent_policy",
+    args: [
+      new Address(params.ownerAddress).toScVal(),
+      new Address(params.agentAddress).toScVal(),
+      nativeToScVal(BigInt(params.maxPerTxStroops), { type: "i128" }),
+      nativeToScVal(BigInt(params.dailyLimitStroops), { type: "i128" }),
+      xdr.ScVal.scvVec(
+        params.allowedRecipients.map((addr) => new Address(addr).toScVal())
+      ),
+    ],
+  });
+  return { ok: res.ok, txHash: res.txHash, error: res.error };
+}
+
 export async function agentPayOnChain(params: {
   agentAddress: string;
   recipientAddress: string;

@@ -1,5 +1,6 @@
 import { dbAll, dbOne, dbRun } from "./db";
 import type {
+  AgentApprovalRecord,
   AgentPolicyRecord,
   Contact,
   EscrowRecord,
@@ -344,5 +345,127 @@ export async function updateMilestoneContractMilestones(
   await dbRun(
     "UPDATE rabaz_milestone_contracts SET milestones_json = $1 WHERE id = $2",
     [JSON.stringify(milestones), id]
+  );
+}
+
+export async function getPersistedAgentPolicy(
+  xlmUsd = 0.12
+): Promise<AgentPolicyRecord> {
+  const base = getStore().agentPolicy;
+  const row = await dbOne(
+    "SELECT * FROM rabaz_agent_policies WHERE agent_address = $1",
+    [base.agent]
+  );
+  if (!row) {
+    return {
+      ...base,
+      maxPerTxStroops: Math.round((base.maxPerTxUsd / Math.max(0.01, xlmUsd)) * 10_000_000),
+      dailyLimitStroops: Math.round((base.dailyLimitUsd / Math.max(0.01, xlmUsd)) * 10_000_000),
+    };
+  }
+  const maxPerTxUsd = Number(row.max_per_tx_usd);
+  const dailyLimitUsd = Number(row.daily_limit_usd);
+  return {
+    owner: String(row.owner_address),
+    agent: String(row.agent_address),
+    maxPerTxUsd,
+    dailyLimitUsd,
+    spentTodayUsd: Number(row.spent_today_usd || 0),
+    maxPerTxStroops: Math.round((maxPerTxUsd / Math.max(0.01, xlmUsd)) * 10_000_000),
+    dailyLimitStroops: Math.round((dailyLimitUsd / Math.max(0.01, xlmUsd)) * 10_000_000),
+    spentTodayStroops: Number(row.spent_today_stroops || 0),
+    allowedRecipients: JSON.parse(String(row.allowed_recipients_json || "[]")),
+    frozen: Boolean(row.frozen),
+    txHash: row.tx_hash ? String(row.tx_hash) : undefined,
+  };
+}
+
+export async function saveAgentPolicy(policy: AgentPolicyRecord): Promise<void> {
+  const now = Math.floor(Date.now() / 1000);
+  await dbRun(
+    `INSERT INTO rabaz_agent_policies
+      (agent_address, owner_address, max_per_tx_usd, daily_limit_usd, spent_today_usd, spent_today_stroops, allowed_recipients_json, frozen, updated_at, tx_hash)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+     ON CONFLICT (agent_address) DO UPDATE SET
+      max_per_tx_usd = EXCLUDED.max_per_tx_usd,
+      daily_limit_usd = EXCLUDED.daily_limit_usd,
+      spent_today_usd = EXCLUDED.spent_today_usd,
+      spent_today_stroops = EXCLUDED.spent_today_stroops,
+      allowed_recipients_json = EXCLUDED.allowed_recipients_json,
+      frozen = EXCLUDED.frozen,
+      updated_at = EXCLUDED.updated_at,
+      tx_hash = COALESCE(EXCLUDED.tx_hash, rabaz_agent_policies.tx_hash)`,
+    [
+      policy.agent,
+      policy.owner,
+      policy.maxPerTxUsd,
+      policy.dailyLimitUsd,
+      policy.spentTodayUsd,
+      policy.spentTodayStroops,
+      JSON.stringify(policy.allowedRecipients),
+      policy.frozen,
+      now,
+      policy.txHash ?? null,
+    ]
+  );
+  // Keep in-memory mirror synced too
+  const store = getStore();
+  store.agentPolicy = { ...policy };
+}
+
+export async function listAgentApprovals(): Promise<AgentApprovalRecord[]> {
+  const rows = await dbAll(
+    "SELECT * FROM rabaz_agent_approvals ORDER BY created_at DESC LIMIT 30"
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    agentAddress: String(r.agent_address),
+    recipientName: String(r.recipient_name),
+    recipientAddress: String(r.recipient_address),
+    amountUsd: Number(r.amount_usd),
+    amountStroops: Number(r.amount_stroops),
+    purpose: String(r.purpose),
+    riskReason: String(r.risk_reason),
+    status: String(r.status) as "pending" | "approved" | "rejected",
+    createdAt: Number(r.created_at),
+    txHash: r.tx_hash ? String(r.tx_hash) : undefined,
+    explorerUrl: r.explorer_url ? String(r.explorer_url) : undefined,
+  }));
+}
+
+export async function insertAgentApproval(
+  item: AgentApprovalRecord
+): Promise<AgentApprovalRecord> {
+  await dbRun(
+    `INSERT INTO rabaz_agent_approvals
+      (id, agent_address, recipient_name, recipient_address, amount_usd, amount_stroops, purpose, risk_reason, status, created_at, tx_hash, explorer_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+    [
+      item.id,
+      item.agentAddress,
+      item.recipientName,
+      item.recipientAddress,
+      item.amountUsd,
+      item.amountStroops,
+      item.purpose,
+      item.riskReason,
+      item.status,
+      item.createdAt,
+      item.txHash ?? null,
+      item.explorerUrl ?? null,
+    ]
+  );
+  return item;
+}
+
+export async function updateAgentApprovalStatus(
+  id: string,
+  status: "approved" | "rejected",
+  txHash?: string,
+  explorerUrl?: string
+): Promise<void> {
+  await dbRun(
+    "UPDATE rabaz_agent_approvals SET status = $1, tx_hash = $2, explorer_url = $3 WHERE id = $4",
+    [status, txHash ?? null, explorerUrl ?? null, id]
   );
 }

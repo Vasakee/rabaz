@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { MilestoneContractsPanel } from "@/components/MilestoneContractsPanel";
+import { AgenticPaymentsPanel } from "@/components/AgenticPaymentsPanel";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -38,6 +39,7 @@ import {
   Zap,
 } from "lucide-react";
 import type {
+  AgentApprovalRecord,
   AgentPolicyRecord,
   Contact,
   EscrowRecord,
@@ -62,6 +64,7 @@ interface StateResponse {
   milestoneContracts?: MilestoneContractRecord[];
   invoices: InvoiceRecord[];
   agentPolicy: AgentPolicyRecord;
+  agentApprovals?: AgentApprovalRecord[];
   receipts: ReceiptRecord[];
 }
 
@@ -2842,132 +2845,18 @@ export default function RabazHome() {
           </div>
         )}
 
-        {/* TAB 4: AI AGENTS (HTTP 402 MPP + ON-CHAIN SPENDGUARD) */}
-        {tab === "agents" && (
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="space-y-4 rounded-3xl border border-[#e2e8f0] bg-white p-6 lg:col-span-5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold">On-Chain SpendGuard</h2>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                    state?.agentPolicy.frozen
-                      ? "bg-rose-100 text-rose-700"
-                      : "bg-emerald-100 text-emerald-700"
-                  }`}
-                >
-                  {state?.agentPolicy.frozen ? "FROZEN" : "ACTIVE"}
-                </span>
-              </div>
-
-              <div className="rounded-2xl bg-[#f4f6fb] p-4">
-                <div className="flex justify-between text-xs text-neutral-600">
-                  <span>Rolling 24h Agent Spend</span>
-                  <span className="tabular-nums font-semibold text-[#0a0f1e]">
-                    {formatUsd(state?.agentPolicy.spentTodayUsd ?? 0)} /{" "}
-                    {formatUsd(state?.agentPolicy.dailyLimitUsd ?? 5)}
-                  </span>
-                </div>
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-neutral-200">
-                  <div
-                    className={`h-full transition-all ${
-                      state?.agentPolicy.frozen ? "bg-rose-500" : "bg-emerald-600"
-                    }`}
-                    style={{ width: `${Math.max(agentSpentPct, 3)}%` }}
-                  />
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-xl bg-white p-2.5">
-                    <div className="text-neutral-500">Per-Tx Cap</div>
-                    <div className="tabular-nums font-bold">
-                      {formatUsd(state?.agentPolicy.maxPerTxUsd ?? 1.25)}
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-white p-2.5">
-                    <div className="text-neutral-500">Allowlist</div>
-                    <div className="font-bold">3 Verified</div>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                onClick={toggleAgentFreeze}
-                disabled={busy}
-                className={`flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold text-white transition ${
-                  state?.agentPolicy.frozen
-                    ? "bg-emerald-600 hover:bg-emerald-700"
-                    : "bg-rose-600 hover:bg-rose-700"
-                }`}
-              >
-                {state?.agentPolicy.frozen ? (
-                  <>
-                    <Unlock className="h-4 w-4" /> Unfreeze AI Agent
-                  </>
-                ) : (
-                  <>
-                    <Lock className="h-4 w-4" /> Activate Emergency Kill-Switch
-                  </>
-                )}
-              </button>
-            </div>
-
-            <div className="space-y-4 rounded-3xl border border-[#e2e8f0] bg-white p-6 lg:col-span-7">
-              <h2 className="text-lg font-bold">
-                Live Agent Payment Rail (`POST /api/agent/pay`)
-              </h2>
-              <p className="text-xs text-neutral-600">
-                Test how our Soroban SpendGuard + HTTP 402 MPP voucher layer handles valid,
-                over-budget, and unapproved agent payout requests in real time.
-              </p>
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() =>
-                    runAgentPay({
-                      amountUsd: 0.5,
-                      recipientId: "tunde",
-                      purpose: "AI Agent paid supplier invoice #42",
-                    })
-                  }
-                  disabled={busy}
-                  className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-                >
-                  Run Valid Agent Payout ($0.50)
-                </button>
-                <button
-                  onClick={() =>
-                    runAgentPay({
-                      amountUsd: 3.0,
-                      recipientId: "tunde",
-                      purpose: "Over per-tx cap test",
-                    })
-                  }
-                  disabled={busy}
-                  className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                >
-                  Test Over-Limit ($3.00 → 402)
-                </button>
-                <button
-                  onClick={() =>
-                    runAgentPay({
-                      amountUsd: 0.25,
-                      recipientId: "rogue",
-                      purpose: "Unapproved vendor test",
-                      simulateUnapproved: true,
-                    })
-                  }
-                  disabled={busy}
-                  className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
-                >
-                  Test Unapproved Vendor (→ 402)
-                </button>
-              </div>
-
-              <pre className="max-h-72 overflow-auto rounded-2xl bg-[#0a0f1e] p-4 font-mono text-xs leading-relaxed text-emerald-300">
-                {agentResponse ||
-                  `POST /api/agent/pay\nContent-Type: application/json\n\n{\n  "recipientId": "tunde",\n  "amountUsd": 0.50,\n  "purpose": "Supplier invoice #42"\n}\n\n// Click a button above to execute live against Soroban SpendGuard.`}
-              </pre>
-            </div>
-          </div>
+        {/* TAB 4: AI AGENTS (HTTP 402 MPP + ON-CHAIN SPENDGUARD + RISK-BASED APPROVALS) */}
+        {tab === "agents" && state?.agentPolicy && (
+          <AgenticPaymentsPanel
+            policy={state.agentPolicy}
+            contacts={state.contacts}
+            approvals={state.agentApprovals || []}
+            onToggleFreeze={toggleAgentFreeze}
+            onUpdated={async (b) => {
+              setBanner(b);
+              await loadState();
+            }}
+          />
         )}
 
         {/* TAB 5: PUBLIC PROOF OF PAYMENT RECEIPTS */}

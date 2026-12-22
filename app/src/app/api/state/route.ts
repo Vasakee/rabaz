@@ -9,7 +9,9 @@ import {
   RABAZ_CONTRACT_ID,
 } from "@/lib/stellar";
 import {
+  getPersistedAgentPolicy,
   getStore,
+  listAgentApprovals,
   listEscrows,
   listInvoices,
   listMilestoneContracts,
@@ -22,20 +24,23 @@ export async function GET() {
   const store = getStore();
   const onChain = isOnChainConfigured();
   const signer = await getActiveSigner();
+  const liveRates = await getLiveRates();
   const [
     walletBalanceXlm,
-    liveRates,
     escrows,
     milestoneContracts,
     invoices,
     receipts,
+    agentPolicy,
+    agentApprovals,
   ] = await Promise.all([
     fetchTestnetXlmBalance(signer.address),
-    getLiveRates(),
     listEscrows(),
     listMilestoneContracts(),
     listInvoices(),
     listReceipts(),
+    getPersistedAgentPolicy(liveRates.xlmUsd),
+    listAgentApprovals(),
   ]);
 
   return NextResponse.json({
@@ -58,7 +63,8 @@ export async function GET() {
     escrows,
     milestoneContracts,
     invoices,
-    agentPolicy: store.agentPolicy,
+    agentPolicy,
+    agentApprovals,
     receipts,
   });
 }
