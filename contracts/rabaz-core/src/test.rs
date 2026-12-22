@@ -389,3 +389,184 @@ fn test_agent_policy_rejects_invalid_limits_and_unauthorized_overwrite() {
         Err(Ok(RabazError::Unauthorized))
     );
 }
+
+#[test]
+fn test_milestone_contract_full_lifecycle() {
+    let (env, client, token_id, token, sac, _) = setup();
+    let client_payer = Address::generate(&env);
+    let contractor = Address::generate(&env);
+    sac.mint(&client_payer, &1_000_000);
+
+    let mut milestones = Vec::new(&env);
+    milestones.push_back(MilestoneInput {
+        title: String::from_str(&env, "Design Mockups"),
+        bps: 3_000, // 30% = 300_000
+    });
+    milestones.push_back(MilestoneInput {
+        title: String::from_str(&env, "Backend API"),
+        bps: 4_000, // 40% = 400_000
+    });
+    milestones.push_back(MilestoneInput {
+        title: String::from_str(&env, "Final Handover"),
+        bps: 3_000, // 30% = 300_000
+    });
+
+    let mc = client.create_milestone_contract(
+        &client_payer,
+        &contractor,
+        &token_id,
+        &1_000_000,
+        &String::from_str(&env, "Website Redesign"),
+        &milestones,
+    );
+    assert_eq!(mc.id, 1);
+    assert_eq!(mc.milestones.len(), 3);
+    assert_eq!(token.balance(&client_payer), 0);
+    assert_eq!(token.balance(&contractor), 0);
+
+    // Milestone 1 met -> contractor paid 30% (300_000)
+    let r1 = client.approve_milestone(&mc.id, &0);
+    assert_eq!(r1.total_amount, 300_000);
+    assert_eq!(token.balance(&contractor), 300_000);
+    assert_eq!(token.balance(&client_payer), 0);
+
+    // Milestone 2 NOT met -> contractor paid 0, client refunded 40% (400_000)
+    let r2 = client.reject_milestone(&mc.id, &1);
+    assert_eq!(r2.total_amount, 400_000);
+    assert_eq!(token.balance(&contractor), 300_000);
+    assert_eq!(token.balance(&client_payer), 400_000);
+
+    // Milestone 3 met -> contractor paid 30% (300_000)
+    let r3 = client.approve_milestone(&mc.id, &2);
+    assert_eq!(r3.total_amount, 300_000);
+    assert_eq!(token.balance(&contractor), 600_000);
+    assert_eq!(token.balance(&client_payer), 400_000);
+
+    let stored = client.get_milestone_contract(&mc.id);
+    assert_eq!(stored.released_amount, 600_000);
+    assert_eq!(stored.refunded_amount, 400_000);
+    assert_eq!(stored.milestones.get(0).unwrap().status, MilestoneStatus::Paid);
+    assert_eq!(stored.milestones.get(1).unwrap().status, MilestoneStatus::Rejected);
+    assert_eq!(stored.milestones.get(2).unwrap().status, MilestoneStatus::Paid);
+}
+
+#[test]
+fn test_milestone_contract_rejects_invalid_bps_and_empty() {
+    let (env, client, token_id, _, sac, _) = setup();
+    let payer = Address::generate(&env);
+    let contractor = Address::generate(&env);
+    sac.mint(&payer, &500_000);
+
+    let empty: Vec<MilestoneInput> = Vec::new(&env);
+    assert_eq!(
+        client.try_create_milestone_contract(
+            &payer,
+            &contractor,
+            &token_id,
+            &500_000,
+            &String::from_str(&env, "Empty"),
+            &empty,
+        ),
+        Err(Ok(RabazError::InvalidMilestones))
+    );
+
+    let mut bad_sum = Vec::new(&env);
+    bad_sum.push_back(MilestoneInput {
+        title: String::from_str(&env, "Part 1"),
+        bps: 5_000,
+    });
+    bad_sum.push_back(MilestoneInput {
+        title: String::from_str(&env, "Part 2"),
+        bps: 4_000,
+    });
+    assert_eq!(
+        client.try_create_milestone_contract(
+            &payer,
+            &contractor,
+            &token_id,
+            &500_000,
+            &String::from_str(&env, "Bad Sum"),
+            &bad_sum,
+        ),
+        Err(Ok(RabazError::InvalidMilestones))
+    );
+}
+
+#[test]
+fn test_milestone_double_approve_and_reject_blocked() {
+    let (env, client, token_id, _, sac, _) = setup();
+    let payer = Address::generate(&env);
+    let contractor = Address::generate(&env);
+    sac.mint(&payer, &100_000);
+
+    let mut milestones = Vec::new(&env);
+    milestones.push_back(MilestoneInput {
+        title: String::from_str(&env, "Phase 1"),
+        bps: 5_000,
+    });
+    milestones.push_back(MilestoneInput {
+        title: String::from_str(&env, "Phase 2"),
+        bps: 5_000,
+    });
+
+    let mc = client.create_milestone_contract(
+        &payer,
+        &contractor,
+        &token_id,
+        &100_000,
+        &String::from_str(&env, "2-Phase"),
+        &milestones,
+    );
+
+    client.approve_milestone(&mc.id, &0);
+    assert_eq!(
+        client.try_approve_milestone(&mc.id, &0),
+        Err(Ok(RabazError::MilestoneNotPending))
+    );
+    assert_eq!(
+        client.try_reject_milestone(&mc.id, &0),
+        Err(Ok(RabazError::MilestoneNotPending))
+    );
+
+    client.reject_milestone(&mc.id, &1);
+    assert_eq!(
+        client.try_approve_milestone(&mc.id, &1),
+        Err(Ok(RabazError::MilestoneNotPending))
+    );
+}
+
+#[test]
+fn test_milestone_index_out_of_bounds_and_not_found() {
+    let (env, client, token_id, _, sac, _) = setup();
+    let payer = Address::generate(&env);
+    let contractor = Address::generate(&env);
+    sac.mint(&payer, &100_000);
+
+    assert_eq!(
+        client.try_get_milestone_contract(&999),
+        Err(Ok(RabazError::MilestoneContractNotFound))
+    );
+
+    let mut milestones = Vec::new(&env);
+    milestones.push_back(MilestoneInput {
+        title: String::from_str(&env, "Only"),
+        bps: 10_000,
+    });
+    let mc = client.create_milestone_contract(
+        &payer,
+        &contractor,
+        &token_id,
+        &100_000,
+        &String::from_str(&env, "Single"),
+        &milestones,
+    );
+
+    assert_eq!(
+        client.try_approve_milestone(&mc.id, &1),
+        Err(Ok(RabazError::InvalidMilestones))
+    );
+    assert_eq!(
+        client.try_reject_milestone(&mc.id, &5),
+        Err(Ok(RabazError::InvalidMilestones))
+    );
+}

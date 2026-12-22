@@ -31,6 +31,9 @@ pub enum RabazError {
     DailyLimitExceeded = 12,
     Unauthorized = 13,
     ReceiptNotFound = 14,
+    MilestoneContractNotFound = 15,
+    InvalidMilestones = 16,
+    MilestoneNotPending = 17,
 }
 
 #[contracttype]
@@ -95,12 +98,55 @@ pub struct PaymentReceipt {
 }
 
 #[contracttype]
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum MilestoneStatus {
+    Pending = 0,
+    Paid = 1,
+    Rejected = 2,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MilestoneInput {
+    pub title: String,
+    /// Basis points (all milestones in a contract must sum to 10_000 = 100%).
+    pub bps: u32,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MilestoneItem {
+    pub title: String,
+    pub bps: u32,
+    pub amount: i128,
+    pub status: MilestoneStatus,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MilestoneContract {
+    pub id: u64,
+    pub payer: Address,
+    pub contractor: Address,
+    pub token: Address,
+    pub total_amount: i128,
+    pub released_amount: i128,
+    pub refunded_amount: i128,
+    pub title: String,
+    pub milestones: Vec<MilestoneItem>,
+    pub created_at: u64,
+}
+
+#[contracttype]
 #[derive(Clone)]
 pub enum DataKey {
     Admin,
     NextEscrowId,
     NextReceiptId,
+    NextMilestoneContractId,
     Escrow(u64),
+    MilestoneContract(u64),
     Policy(Address),
     Receipt(u64),
 }
@@ -156,6 +202,29 @@ pub struct AgentFreezeUpdated {
     pub frozen: bool,
 }
 
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MilestoneContractCreated {
+    #[topic]
+    pub contract_id: u64,
+    #[topic]
+    pub payer: Address,
+    pub contractor: Address,
+    pub total_amount: i128,
+    pub milestone_count: u32,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MilestoneSettled {
+    #[topic]
+    pub contract_id: u64,
+    pub milestone_index: u32,
+    pub receipt_id: u64,
+    pub approved: bool,
+    pub amount: i128,
+}
+
 #[contract]
 pub struct RabazCoreContract;
 
@@ -169,6 +238,9 @@ impl RabazCoreContract {
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage().instance().set(&DataKey::NextEscrowId, &1u64);
         env.storage().instance().set(&DataKey::NextReceiptId, &1u64);
+        env.storage()
+            .instance()
+            .set(&DataKey::NextMilestoneContractId, &1u64);
         bump_instance(&env);
         Ok(())
     }
@@ -557,6 +629,235 @@ impl RabazCoreContract {
             .ok_or(RabazError::PolicyNotFound)?;
         roll_window_if_expired(&env, &mut policy);
         Ok(policy)
+    }
+
+    /// Lock full contract funds on-chain divided into percentage-based milestones summing to 10_000 bps (100%).
+    pub fn create_milestone_contract(
+        env: Env,
+        payer: Address,
+        contractor: Address,
+        token: Address,
+        total_amount: i128,
+        title: String,
+        milestones: Vec<MilestoneInput>,
+    ) -> Result<MilestoneContract, RabazError> {
+        require_initialized(&env)?;
+        if total_amount <= 0 {
+            return Err(RabazError::InvalidAmount);
+        }
+        let len = milestones.len();
+        if len == 0 || len > 10 {
+            return Err(RabazError::InvalidMilestones);
+        }
+
+        let mut total_bps: u32 = 0;
+        for m in milestones.iter() {
+            if m.bps == 0 {
+                return Err(RabazError::InvalidMilestones);
+            }
+            total_bps = total_bps
+                .checked_add(m.bps)
+                .ok_or(RabazError::InvalidMilestones)?;
+        }
+        if total_bps != 10_000 {
+            return Err(RabazError::InvalidMilestones);
+        }
+
+        payer.require_auth();
+
+        let token_client = token::Client::new(&env, &token);
+        token_client.transfer(&payer, &env.current_contract_address(), &total_amount);
+
+        let mut items: Vec<MilestoneItem> = Vec::new(&env);
+        let mut allocated: i128 = 0;
+        for (i, m) in milestones.iter().enumerate() {
+            let amt = if (i as u32) == len - 1 {
+                total_amount - allocated
+            } else {
+                (total_amount * (m.bps as i128)) / BPS_DENOMINATOR
+            };
+            allocated += amt;
+            items.push_back(MilestoneItem {
+                title: m.title,
+                bps: m.bps,
+                amount: amt,
+                status: MilestoneStatus::Pending,
+            });
+        }
+
+        let id: u64 = env
+            .storage()
+            .instance()
+            .get(&DataKey::NextMilestoneContractId)
+            .unwrap_or(1);
+        env.storage()
+            .instance()
+            .set(&DataKey::NextMilestoneContractId, &(id + 1));
+
+        let mc = MilestoneContract {
+            id,
+            payer: payer.clone(),
+            contractor: contractor.clone(),
+            token,
+            total_amount,
+            released_amount: 0,
+            refunded_amount: 0,
+            title,
+            milestones: items,
+            created_at: env.ledger().timestamp(),
+        };
+
+        let key = DataKey::MilestoneContract(id);
+        env.storage().persistent().set(&key, &mc);
+        bump_persistent(&env, &key);
+        bump_instance(&env);
+
+        MilestoneContractCreated {
+            contract_id: id,
+            payer,
+            contractor,
+            total_amount,
+            milestone_count: len,
+        }
+        .publish(&env);
+
+        Ok(mc)
+    }
+
+    /// Payer verifies a milestone was met and releases that milestone's exact percentage to the contractor.
+    pub fn approve_milestone(
+        env: Env,
+        contract_id: u64,
+        milestone_index: u32,
+    ) -> Result<PaymentReceipt, RabazError> {
+        require_initialized(&env)?;
+        let key = DataKey::MilestoneContract(contract_id);
+        let mut mc: MilestoneContract = env
+            .storage()
+            .persistent()
+            .get(&key)
+            .ok_or(RabazError::MilestoneContractNotFound)?;
+
+        if milestone_index >= mc.milestones.len() {
+            return Err(RabazError::InvalidMilestones);
+        }
+
+        mc.payer.require_auth();
+
+        let mut item = mc
+            .milestones
+            .get(milestone_index)
+            .ok_or(RabazError::InvalidMilestones)?;
+        if item.status != MilestoneStatus::Pending {
+            return Err(RabazError::MilestoneNotPending);
+        }
+
+        let token_client = token::Client::new(&env, &mc.token);
+        if item.amount > 0 {
+            token_client.transfer(&env.current_contract_address(), &mc.contractor, &item.amount);
+        }
+
+        let paid_amount = item.amount;
+        let memo = item.title.clone();
+        item.status = MilestoneStatus::Paid;
+        mc.milestones.set(milestone_index, item);
+        mc.released_amount += paid_amount;
+
+        env.storage().persistent().set(&key, &mc);
+        bump_persistent(&env, &key);
+
+        let receipt = store_receipt(
+            &env,
+            String::from_str(&env, "milestone_paid"),
+            mc.payer,
+            mc.token,
+            paid_amount,
+            memo,
+        );
+
+        MilestoneSettled {
+            contract_id,
+            milestone_index,
+            receipt_id: receipt.id,
+            approved: true,
+            amount: paid_amount,
+        }
+        .publish(&env);
+
+        Ok(receipt)
+    }
+
+    /// Payer marks a milestone as NOT met: contractor receives 0 and the milestone's locked funds are refunded to payer.
+    pub fn reject_milestone(
+        env: Env,
+        contract_id: u64,
+        milestone_index: u32,
+    ) -> Result<PaymentReceipt, RabazError> {
+        require_initialized(&env)?;
+        let key = DataKey::MilestoneContract(contract_id);
+        let mut mc: MilestoneContract = env
+            .storage()
+            .persistent()
+            .get(&key)
+            .ok_or(RabazError::MilestoneContractNotFound)?;
+
+        if milestone_index >= mc.milestones.len() {
+            return Err(RabazError::InvalidMilestones);
+        }
+
+        mc.payer.require_auth();
+
+        let mut item = mc
+            .milestones
+            .get(milestone_index)
+            .ok_or(RabazError::InvalidMilestones)?;
+        if item.status != MilestoneStatus::Pending {
+            return Err(RabazError::MilestoneNotPending);
+        }
+
+        let token_client = token::Client::new(&env, &mc.token);
+        if item.amount > 0 {
+            token_client.transfer(&env.current_contract_address(), &mc.payer, &item.amount);
+        }
+
+        let refunded_amount = item.amount;
+        let memo = item.title.clone();
+        item.status = MilestoneStatus::Rejected;
+        mc.milestones.set(milestone_index, item);
+        mc.refunded_amount += refunded_amount;
+
+        env.storage().persistent().set(&key, &mc);
+        bump_persistent(&env, &key);
+
+        let receipt = store_receipt(
+            &env,
+            String::from_str(&env, "milestone_rejected"),
+            mc.payer,
+            mc.token,
+            refunded_amount,
+            memo,
+        );
+
+        MilestoneSettled {
+            contract_id,
+            milestone_index,
+            receipt_id: receipt.id,
+            approved: false,
+            amount: refunded_amount,
+        }
+        .publish(&env);
+
+        Ok(receipt)
+    }
+
+    pub fn get_milestone_contract(
+        env: Env,
+        contract_id: u64,
+    ) -> Result<MilestoneContract, RabazError> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::MilestoneContract(contract_id))
+            .ok_or(RabazError::MilestoneContractNotFound)
     }
 
     pub fn get_receipt(env: Env, receipt_id: u64) -> Result<PaymentReceipt, RabazError> {

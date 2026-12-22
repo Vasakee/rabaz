@@ -4,7 +4,7 @@
 
 * **Live Demo:** https://app-psi-six-55.vercel.app/
 * **Live App Workspace:** https://app-psi-six-55.vercel.app/app
-* **Stellar Testnet Contract (`rabaz-core`):** [`CCTE2A4WM7RDUDQQ6WPMHQEX36ULVXUJLQWFZPUXBWNSDVTW5HXJXPOR`](https://stellar.expert/explorer/testnet/contract/CCTE2A4WM7RDUDQQ6WPMHQEX36ULVXUJLQWFZPUXBWNSDVTW5HXJXPOR)
+* **Stellar Testnet Contract (`rabaz-core`):** [`CDFYLHFXM35WXHBTA3PTCSOPXUXUQAAO4DZS5S4SZ42ZVEBXKFMFCXQ3`](https://stellar.expert/explorer/testnet/contract/CDFYLHFXM35WXHBTA3PTCSOPXUXUQAAO4DZS5S4SZ42ZVEBXKFMFCXQ3)
 
 Built for **Stellar Hacks: Full Orbit (2026)** on **Protocol 30 ("Bell")**.
 
@@ -40,12 +40,12 @@ flowchart LR
 ### Protocol 30 Soroban Contract (`contracts/rabaz-core`)
 * **SDK / Toolchain:** `soroban-sdk 30.0.0`, `stellar-cli 30.0.1`, `wasm32v1-none` (`16,983 bytes` optimized)
 * **Exported Functions (12):** `initialize`, `execute_split_payment`, `create_escrow`, `release_escrow`, `refund_escrow`, `set_agent_policy`, `set_agent_frozen`, `agent_pay`, `get_escrow`, `get_agent_policy`, `get_receipt`, `get_stats`.
-* **Unit Tests (`10/10` passing):** Real `StellarAssetClient` token balance verification across atomic splits, rounding remainder distribution, invalid split/amount rejections, double-initialization guard, escrow create/release/double-release, deadline refund, and SpendGuard + unauthorized overwrite + kill-switch enforcement.
+* **Unit Tests (`14/14` passing):** Real `StellarAssetClient` token balance verification across atomic splits, rounding remainder distribution, invalid split/amount rejections, double-initialization guard, escrow create/release/double-release, deadline refund, and SpendGuard + unauthorized overwrite + kill-switch enforcement.
 
 ---
 
 ## Live Stellar Testnet Verification (Protocol 30 "Bell")
-* **Contract ID:** [`CCTE2A4WM7RDUDQQ6WPMHQEX36ULVXUJLQWFZPUXBWNSDVTW5HXJXPOR`](https://stellar.expert/explorer/testnet/contract/CCTE2A4WM7RDUDQQ6WPMHQEX36ULVXUJLQWFZPUXBWNSDVTW5HXJXPOR)
+* **Contract ID:** [`CDFYLHFXM35WXHBTA3PTCSOPXUXUQAAO4DZS5S4SZ42ZVEBXKFMFCXQ3`](https://stellar.expert/explorer/testnet/contract/CDFYLHFXM35WXHBTA3PTCSOPXUXUQAAO4DZS5S4SZ42ZVEBXKFMFCXQ3)
 * **WASM Hash:** `1afce11fbfde10206fa57b2170b5106906d75b21f8542f4cc2428648043de362`
 * **Deploy Tx:** [`638585c72749d49b9ef7ed37599831ca0d0a6fea1fd23e99d80ece98bccdf2e0`](https://stellar.expert/explorer/testnet/tx/638585c72749d49b9ef7ed37599831ca0d0a6fea1fd23e99d80ece98bccdf2e0)
 * **Initialize Tx:** [`a5ffd3ac77a7a57e468e6287c6cbb2b8d1b945619f4d00998dd2dc261ce0a758`](https://stellar.expert/explorer/testnet/tx/a5ffd3ac77a7a57e468e6287c6cbb2b8d1b945619f4d00998dd2dc261ce0a758)

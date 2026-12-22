@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { MilestoneContractsPanel } from "@/components/MilestoneContractsPanel";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -40,6 +41,7 @@ import type {
   Contact,
   EscrowRecord,
   InvoiceRecord,
+  MilestoneContractRecord,
   ParsedVoiceIntent,
   ReceiptRecord,
 } from "@/lib/types";
@@ -56,6 +58,7 @@ interface StateResponse {
   banks: Array<{ code: string; name: string; shortName: string }>;
   contacts: Contact[];
   escrows: EscrowRecord[];
+  milestoneContracts?: MilestoneContractRecord[];
   invoices: InvoiceRecord[];
   agentPolicy: AgentPolicyRecord;
   receipts: ReceiptRecord[];
@@ -118,6 +121,7 @@ function formatNgn(usd: number): string {
 export default function RabazHome() {
   const [state, setState] = useState<StateResponse | null>(null);
   const [tab, setTab] = useState<TabKey>("voice");
+  const [escrowSubTab, setEscrowSubTab] = useState<"milestones" | "single">("milestones");
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
@@ -2536,7 +2540,48 @@ export default function RabazHome() {
 
         {/* TAB 2: SPLIT & ESCROW */}
         {tab === "escrow" && (
-          <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-5">
+            <div className="inline-flex rounded-2xl border border-[#e2e8f0] bg-white p-1">
+              <button
+                type="button"
+                onClick={() => setEscrowSubTab("milestones")}
+                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                  escrowSubTab === "milestones"
+                    ? "bg-emerald-700 text-white"
+                    : "text-neutral-600 hover:text-neutral-900"
+                }`}
+              >
+                Milestone Contracts ({state?.milestoneContracts?.length || 0})
+              </button>
+              <button
+                type="button"
+                onClick={() => setEscrowSubTab("single")}
+                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                  escrowSubTab === "single"
+                    ? "bg-emerald-700 text-white"
+                    : "text-neutral-600 hover:text-neutral-900"
+                }`}
+              >
+                Single Escrow ({state?.escrows.length || 0})
+              </button>
+            </div>
+
+            {escrowSubTab === "milestones" ? (
+              <MilestoneContractsPanel
+                contacts={state?.contacts || []}
+                contracts={state?.milestoneContracts || []}
+                ngnPerUsd={state?.rates.ngnPerUsd || NGN_PER_USD}
+                onUpdated={async (b) => {
+                  setBanner({
+                    type: b.type === "ok" ? "success" : "error",
+                    text: b.text,
+                    explorerUrl: b.url,
+                  });
+                  await loadState();
+                }}
+              />
+            ) : (
+              <div className="grid gap-6 lg:grid-cols-12">
             <form
               onSubmit={handleCreateEscrow}
               className="space-y-4 rounded-3xl border border-[#e2e8f0] bg-white p-6 lg:col-span-5"
@@ -2692,6 +2737,8 @@ export default function RabazHome() {
                 </div>
               )}
             </div>
+          </div>
+            )}
           </div>
         )}
 

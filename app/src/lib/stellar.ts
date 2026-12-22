@@ -409,6 +409,113 @@ export async function setAgentFrozenOnChain(
   }
 }
 
+function encodeMilestoneInput(title: string, bps: number): xdr.ScVal {
+  // Soroban struct fields are ordered alphabetically by key: "bps" then "title"
+  return xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("bps"),
+      val: nativeToScVal(bps, { type: "u32" }),
+    }),
+    new xdr.ScMapEntry({
+      key: xdr.ScVal.scvSymbol("title"),
+      val: nativeToScVal(title, { type: "string" }),
+    }),
+  ]);
+}
+
+export async function createMilestoneContractOnChain(params: {
+  payerAddress: string;
+  signerSecret?: string;
+  contractorAddress: string;
+  totalAmountStroops: number;
+  title: string;
+  milestones: Array<{ title: string; bps: number }>;
+}): Promise<{ ok: boolean; txHash?: string; onChainId?: number; error?: string }> {
+  if (!isOnChainConfigured()) return { ok: false, error: "Not configured" };
+
+  const signerSecret = params.signerSecret || process.env.RABAZ_ADMIN_SECRET;
+  if (!signerSecret) {
+    return { ok: false, error: "Missing signer secret for milestone contract." };
+  }
+
+  const res = await invokeContractSdk({
+    signerSecret,
+    method: "create_milestone_contract",
+    args: [
+      new Address(params.payerAddress).toScVal(),
+      new Address(params.contractorAddress).toScVal(),
+      new Address(RABAZ_XLM_SAC).toScVal(),
+      nativeToScVal(BigInt(params.totalAmountStroops), { type: "i128" }),
+      nativeToScVal(params.title, { type: "string" }),
+      xdr.ScVal.scvVec(
+        params.milestones.map((m) => encodeMilestoneInput(m.title, m.bps))
+      ),
+    ],
+  });
+  return {
+    ok: res.ok,
+    txHash: res.txHash,
+    onChainId: extractOnChainId(res.value),
+    error: res.error,
+  };
+}
+
+export async function approveMilestoneOnChain(params: {
+  contractId: number;
+  milestoneIndex: number;
+  signerSecret?: string;
+}): Promise<{ ok: boolean; txHash?: string; onChainId?: number; error?: string }> {
+  if (!isOnChainConfigured()) return { ok: false, error: "Not configured" };
+
+  const signerSecret = params.signerSecret || process.env.RABAZ_ADMIN_SECRET;
+  if (!signerSecret) {
+    return { ok: false, error: "Missing signer secret." };
+  }
+
+  const res = await invokeContractSdk({
+    signerSecret,
+    method: "approve_milestone",
+    args: [
+      nativeToScVal(BigInt(params.contractId), { type: "u64" }),
+      nativeToScVal(params.milestoneIndex, { type: "u32" }),
+    ],
+  });
+  return {
+    ok: res.ok,
+    txHash: res.txHash,
+    onChainId: extractOnChainId(res.value),
+    error: res.error,
+  };
+}
+
+export async function rejectMilestoneOnChain(params: {
+  contractId: number;
+  milestoneIndex: number;
+  signerSecret?: string;
+}): Promise<{ ok: boolean; txHash?: string; onChainId?: number; error?: string }> {
+  if (!isOnChainConfigured()) return { ok: false, error: "Not configured" };
+
+  const signerSecret = params.signerSecret || process.env.RABAZ_ADMIN_SECRET;
+  if (!signerSecret) {
+    return { ok: false, error: "Missing signer secret." };
+  }
+
+  const res = await invokeContractSdk({
+    signerSecret,
+    method: "reject_milestone",
+    args: [
+      nativeToScVal(BigInt(params.contractId), { type: "u64" }),
+      nativeToScVal(params.milestoneIndex, { type: "u32" }),
+    ],
+  });
+  return {
+    ok: res.ok,
+    txHash: res.txHash,
+    onChainId: extractOnChainId(res.value),
+    error: res.error,
+  };
+}
+
 export async function agentPayOnChain(params: {
   agentAddress: string;
   recipientAddress: string;

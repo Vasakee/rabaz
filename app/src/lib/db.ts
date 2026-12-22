@@ -116,6 +116,23 @@ export function getSqliteDb(): DatabaseSync {
         explorer_url TEXT,
         mpp_voucher_sig TEXT
       );
+
+      CREATE TABLE IF NOT EXISTS rabaz_milestone_contracts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        on_chain_id INTEGER,
+        user_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        payer TEXT NOT NULL,
+        contractor_name TEXT NOT NULL,
+        contractor_address TEXT NOT NULL,
+        total_usd REAL NOT NULL,
+        total_ngn INTEGER NOT NULL,
+        total_stroops TEXT NOT NULL,
+        milestones_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        tx_hash TEXT,
+        explorer_url TEXT
+      );
     `);
     g.__rabazSqlite = db;
   }

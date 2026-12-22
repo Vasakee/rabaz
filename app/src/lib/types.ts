@@ -136,10 +136,49 @@ export interface AgentPolicyRecord {
   frozen: boolean;
 }
 
+export interface MilestoneItemRecord {
+  index: number;
+  title: string;
+  bps: number;
+  pct: number;
+  amountUsd: number;
+  amountNgn: number;
+  amountStroops: number;
+  status: "pending" | "paid" | "rejected";
+  txHash?: string;
+  explorerUrl?: string;
+  settledAt?: number;
+}
+
+export interface MilestoneContractRecord {
+  id: number;
+  onChainId?: number;
+  userId: string;
+  title: string;
+  payer: string;
+  contractorName: string;
+  contractorAddress: string;
+  totalUsd: number;
+  totalNgn: number;
+  totalStroops: number;
+  milestones: MilestoneItemRecord[];
+  createdAt: number;
+  txHash?: string;
+  explorerUrl?: string;
+}
+
 export interface ReceiptRecord {
   id: string;
   onChainId?: number;
-  kind: "split" | "escrow_create" | "escrow_release" | "escrow_refund" | "agent_pay";
+  kind:
+    | "split"
+    | "escrow_create"
+    | "escrow_release"
+    | "escrow_refund"
+    | "agent_pay"
+    | "milestone_create"
+    | "milestone_paid"
+    | "milestone_rejected";
   title: string;
   amountUsd: number;
   amountNgn: number;

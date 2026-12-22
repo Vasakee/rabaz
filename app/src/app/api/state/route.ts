@@ -12,6 +12,7 @@ import {
   getStore,
   listEscrows,
   listInvoices,
+  listMilestoneContracts,
   listReceipts,
 } from "@/lib/store";
 
@@ -21,14 +22,21 @@ export async function GET() {
   const store = getStore();
   const onChain = isOnChainConfigured();
   const signer = await getActiveSigner();
-  const [walletBalanceXlm, liveRates, escrows, invoices, receipts] =
-    await Promise.all([
-      fetchTestnetXlmBalance(signer.address),
-      getLiveRates(),
-      listEscrows(),
-      listInvoices(),
-      listReceipts(),
-    ]);
+  const [
+    walletBalanceXlm,
+    liveRates,
+    escrows,
+    milestoneContracts,
+    invoices,
+    receipts,
+  ] = await Promise.all([
+    fetchTestnetXlmBalance(signer.address),
+    getLiveRates(),
+    listEscrows(),
+    listMilestoneContracts(),
+    listInvoices(),
+    listReceipts(),
+  ]);
 
   return NextResponse.json({
     mode: onChain ? "stellar-testnet" : "unconfigured",
@@ -48,6 +56,7 @@ export async function GET() {
     banks: NIGERIAN_BANKS,
     contacts: store.contacts,
     escrows,
+    milestoneContracts,
     invoices,
     agentPolicy: store.agentPolicy,
     receipts,

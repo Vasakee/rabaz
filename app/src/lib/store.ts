@@ -4,6 +4,8 @@ import type {
   Contact,
   EscrowRecord,
   InvoiceRecord,
+  MilestoneContractRecord,
+  MilestoneItemRecord,
   ReceiptRecord,
 } from "./types";
 import { usdToStroops } from "./voice-parser";
@@ -284,4 +286,63 @@ export async function listReceipts(): Promise<ReceiptRecord[]> {
     explorerUrl: r.explorer_url ? String(r.explorer_url) : undefined,
     mppVoucherSig: r.mpp_voucher_sig ? String(r.mpp_voucher_sig) : undefined,
   }));
+}
+
+export async function listMilestoneContracts(): Promise<MilestoneContractRecord[]> {
+  const rows = await dbAll(
+    "SELECT * FROM rabaz_milestone_contracts ORDER BY id DESC LIMIT 50"
+  );
+  return rows.map((r) => ({
+    id: Number(r.id),
+    onChainId: r.on_chain_id ? Number(r.on_chain_id) : undefined,
+    userId: String(r.user_id),
+    title: String(r.title),
+    payer: String(r.payer),
+    contractorName: String(r.contractor_name),
+    contractorAddress: String(r.contractor_address),
+    totalUsd: Number(r.total_usd),
+    totalNgn: Number(r.total_ngn),
+    totalStroops: Number(r.total_stroops),
+    milestones: JSON.parse(String(r.milestones_json)) as MilestoneItemRecord[],
+    createdAt: Number(r.created_at),
+    txHash: r.tx_hash ? String(r.tx_hash) : undefined,
+    explorerUrl: r.explorer_url ? String(r.explorer_url) : undefined,
+  }));
+}
+
+export async function insertMilestoneContract(
+  mc: Omit<MilestoneContractRecord, "id">
+): Promise<MilestoneContractRecord> {
+  const row = await dbOne(
+    `INSERT INTO rabaz_milestone_contracts
+      (on_chain_id, user_id, title, payer, contractor_name, contractor_address, total_usd, total_ngn, total_stroops, milestones_json, created_at, tx_hash, explorer_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+     RETURNING id`,
+    [
+      mc.onChainId ?? null,
+      mc.userId,
+      mc.title,
+      mc.payer,
+      mc.contractorName,
+      mc.contractorAddress,
+      mc.totalUsd,
+      mc.totalNgn,
+      String(mc.totalStroops),
+      JSON.stringify(mc.milestones),
+      mc.createdAt,
+      mc.txHash ?? null,
+      mc.explorerUrl ?? null,
+    ]
+  );
+  return { ...mc, id: Number(row?.id || 1) };
+}
+
+export async function updateMilestoneContractMilestones(
+  id: number,
+  milestones: MilestoneItemRecord[]
+): Promise<void> {
+  await dbRun(
+    "UPDATE rabaz_milestone_contracts SET milestones_json = $1 WHERE id = $2",
+    [JSON.stringify(milestones), id]
+  );
 }
