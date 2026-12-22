@@ -417,7 +417,8 @@ export default function RabazHome() {
     rec.start();
   }
 
-  async function executeIntent(intent: ParsedVoiceIntent, withSpeech = true) {
+  async function executeIntent(intent: ParsedVoiceIntent, _withSpeech = false) {
+    void _withSpeech;
     if (intent.kind === "unknown") return;
     setBusy(true);
     setBanner(null);
@@ -442,7 +443,6 @@ export default function RabazHome() {
           text: `Settled ${formatUsd(intent.amountUsd)} (${formatNgn(intent.amountUsd)}) atomically in ${(data.receipt.settlementMs / 1000).toFixed(2)}s · Receipt ${data.receipt.id}`,
           explorerUrl: data.receipt.explorerUrl,
         });
-        if (withSpeech) speakText("Payment settled on Stellar.");
         setParsedIntent(null);
         setTranscript("");
       } else if (intent.kind === "create_escrow") {
@@ -465,7 +465,6 @@ export default function RabazHome() {
           text: `Locked ${formatUsd(intent.amountUsd)} in Soroban Smart Escrow #${data.escrow.id} for ${intent.recipientName}.`,
           explorerUrl: data.receipt.explorerUrl,
         });
-        if (withSpeech) speakText("Escrow locked on Stellar.");
         setParsedIntent(null);
         setTranscript("");
       } else if (intent.kind === "bank_transfer") {
@@ -492,7 +491,6 @@ export default function RabazHome() {
               : `Sent ₦${data.bankPayout.amountNgn.toLocaleString()} to ${data.bankPayout.accountName} (${data.bankPayout.bankName}) · Ref ${data.bankPayout.nipReference} · Receipt ${data.receipt.id}`,
           explorerUrl: data.receipt.explorerUrl,
         });
-        if (withSpeech) speakText("Testnet bank flow settled on Stellar.");
         setParsedIntent(null);
         setTranscript("");
         setTimeout(() => void loadState(), 2500);
@@ -515,7 +513,6 @@ export default function RabazHome() {
           text: `Sent ${formatUsd(intent.amountUsd)} to ${intent.walletAddress.slice(0, 6)}…${intent.walletAddress.slice(-6)} · Receipt ${data.receipt.id}`,
           explorerUrl: data.receipt.explorerUrl,
         });
-        if (withSpeech) speakText("Wallet transfer settled on Stellar.");
         setParsedIntent(null);
         setTranscript("");
       } else if (intent.kind === "schedule_payment") {
@@ -541,11 +538,6 @@ export default function RabazHome() {
           type: "success",
           text: `Scheduled for ${intent.scheduledLabel}! When the time arrives, your rabaz agent will ask for your permission before sending.`,
         });
-        if (withSpeech) {
-          speakText(
-            `Scheduled. I will ask for your permission ${intent.scheduledLabel} before sending.`
-          );
-        }
         setParsedIntent(null);
         setTranscript("");
       } else if (intent.kind === "toggle_freeze") {
@@ -563,7 +555,6 @@ export default function RabazHome() {
             : "AI Agent unfrozen and ready.",
           explorerUrl: data.explorerUrl,
         });
-        if (withSpeech) speakText(intent.frozen ? "Agent frozen." : "Agent unfrozen.");
         setParsedIntent(null);
         setTranscript("");
       }
@@ -1022,7 +1013,6 @@ export default function RabazHome() {
           text: `Permission granted! Agent settled "${data.schedule.title}" on Stellar Testnet · Receipt ${data.receipt.id}`,
           explorerUrl: data.receipt.explorerUrl,
         });
-        speakText("Permission granted. Payment settled on Stellar.");
       } else if (action === "decline") {
         setBanner({
           type: "success",
