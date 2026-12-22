@@ -290,12 +290,50 @@ export default function RabazHome() {
     window.speechSynthesis.speak(utter);
   }
 
-  function evaluateTranscript(text: string, mode: "type" | "voice" = inputMode) {
+  async function evaluateTranscript(text: string, mode: "type" | "voice" = inputMode) {
     setTranscript(text);
     if (!state) return;
     const intent = parseVoiceCommand(text, state.contacts);
+
+    // Always resolve & confirm Nigerian bank account holder details before sending!
+    if (intent.kind === "bank_transfer") {
+      setBusy(true);
+      setBanner(null);
+      try {
+        const res = await fetch("/api/banks/resolve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            bankCode: intent.bankCode,
+            accountNumber: intent.accountNumber,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          setBanner({
+            type: "error",
+            text: data.error || "Could not verify this bank account.",
+          });
+          return;
+        }
+        const verifiedIntent: ParsedVoiceIntent = {
+          ...intent,
+          accountName: data.accountName,
+        };
+        setParsedIntent(verifiedIntent);
+        if (mode === "voice") {
+          speakText(
+            `Account verified as ${data.accountName} at ${intent.bankName}. Ready to send ${intent.amountNgn.toLocaleString()} naira. Tap confirm to complete.`
+          );
+        }
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     if (mode === "type") {
-      // Typing executes directly — no extra voice preview step!
+      // Non-bank typed commands execute directly — no extra voice preview step!
       if (intent.kind === "unknown") {
         setBanner({ type: "error", text: intent.suggestion });
         return;
@@ -432,6 +470,7 @@ export default function RabazHome() {
             destinationType: "bank",
             bankCode: intent.bankCode,
             accountNumber: intent.accountNumber,
+            accountName: intent.accountName,
             amountNgn: intent.amountNgn,
             savingsSplitPct: intent.savingsSplitPct,
             narration: intent.rawText,
@@ -1520,24 +1559,47 @@ export default function RabazHome() {
                       <div className="space-y-4 py-4">
                         <div>
                           <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                            <Building2 className="h-3 w-3" /> Nigerian Bank Transfer (NIP)
+                            <Building2 className="h-3 w-3" /> Confirm Bank Account Details
                           </div>
                           <div className="mt-2 tabular-nums text-3xl font-bold text-[#0a0f1e]">
                             ₦{parsedIntent.amountNgn.toLocaleString()}
                           </div>
-                          <div className="text-xs text-neutral-500">
-                            ≈ {formatUsd(parsedIntent.amountUsd)} · To{" "}
-                            <strong>{parsedIntent.bankName}</strong> ·{" "}
-                            <span className="font-mono">{parsedIntent.accountNumber}</span>
+                          <div className="mt-2 rounded-xl border border-[#e2e8f0] bg-[#f4f6fb] p-3 text-xs space-y-1">
+                            {parsedIntent.accountName && (
+                              <div className="flex items-center justify-between">
+                                <span className="text-neutral-500">Account Name</span>
+                                <span className="font-bold text-[#0a0f1e]">
+                                  {parsedIntent.accountName}
+                                </span>
+                              </div>
+                            )}
+                            <div className="flex items-center justify-between">
+                              <span className="text-neutral-500">Bank</span>
+                              <span className="font-semibold text-[#0a0f1e]">
+                                {parsedIntent.bankName}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-neutral-500">Account Number</span>
+                              <span className="font-mono font-semibold text-[#0a0f1e]">
+                                {parsedIntent.accountNumber}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-neutral-500">Stellar Equivalent</span>
+                              <span className="tabular-nums text-neutral-600">
+                                ≈ {formatUsd(parsedIntent.amountUsd)}
+                              </span>
+                            </div>
                           </div>
                         </div>
                         <button
                           onClick={confirmVoiceIntent}
                           disabled={busy}
-                          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#047857] py-3 text-sm font-semibold text-white transition hover:bg-[#065f46] disabled:opacity-50"
                         >
                           <Zap className="h-4 w-4" />
-                          {busy ? "Settling on Stellar…" : "Confirm & Send to Bank"}
+                          {busy ? "Settling on Stellar…" : "Confirm & Complete Transfer"}
                         </button>
                       </div>
                     ) : parsedIntent.kind === "wallet_transfer" ? (

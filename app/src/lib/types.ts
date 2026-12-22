@@ -32,6 +32,7 @@ export type ParsedVoiceIntent =
       bankCode: string;
       bankName: string;
       accountNumber: string;
+      accountName?: string;
       savingsSplitPct: number;
       summarySpeech: string;
     }
