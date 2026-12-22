@@ -49,6 +49,7 @@ import type {
   ReceiptRecord,
 } from "@/lib/types";
 import { NGN_PER_USD, parseVoiceCommand } from "@/lib/voice-parser";
+import { friendlyError } from "@/lib/errors";
 
 interface StateResponse {
   mode: "stellar-testnet" | "local-preview";
@@ -1276,7 +1277,9 @@ export default function RabazHome() {
               ) : (
                 <ShieldAlert className="h-4 w-4 shrink-0 text-rose-600" />
               )}
-              <span className="font-medium">{banner.text}</span>
+              <span className="font-medium">
+                {banner.type === "error" ? friendlyError(banner.text) : banner.text}
+              </span>
             </div>
             {banner.explorerUrl && (
               <a

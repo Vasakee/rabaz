@@ -21,6 +21,7 @@ import type {
   AgentPolicyRecord,
   Contact,
 } from "@/lib/types";
+import { friendlyError } from "@/lib/errors";
 
 interface Props {
   policy: AgentPolicyRecord;
@@ -256,6 +257,10 @@ export function AgenticPaymentsPanel({
       }
 
       if (!payRes.ok || payData.decision === "REJECT") {
+        const cleanErr = friendlyError(
+          payData.error,
+          "Blocked by SpendGuard spending rules."
+        );
         setTrace([
           {
             step: 1,
@@ -267,13 +272,13 @@ export function AgenticPaymentsPanel({
             step: 2,
             title: `Decision: REJECTED (${payData.code || "HTTP 402"})`,
             status: "err",
-            detail: payData.error || "Blocked by SpendGuard.",
+            detail: cleanErr,
           },
         ]);
         setUnlockedJson(JSON.stringify(payData, null, 2));
         await onUpdated({
           type: "error",
-          text: payData.error || "Agent payment blocked by SpendGuard.",
+          text: cleanErr,
         });
         return;
       }

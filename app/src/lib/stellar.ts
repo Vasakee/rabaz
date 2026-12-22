@@ -13,6 +13,7 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
+import { friendlyError } from "./errors";
 
 const execFileAsync = promisify(execFile);
 
@@ -99,7 +100,10 @@ async function invokeContractSdk(params: {
     if (sent.status === "ERROR") {
       return {
         ok: false,
-        error: `Soroban RPC rejected transaction (${sent.hash})`,
+        error: friendlyError(
+          `Soroban RPC rejected transaction (${sent.hash})`,
+          "Stellar rejected this transaction. Check your balance and spending limits, then try again."
+        ),
       };
     }
 
@@ -118,7 +122,10 @@ async function invokeContractSdk(params: {
       return {
         ok: false,
         txHash: sent.hash,
-        error: `Transaction did not succeed: ${txResult.status}`,
+        error: friendlyError(
+          `Transaction did not succeed: ${txResult.status}`,
+          "Your transaction did not finish confirming in time. Check Receipts in a moment."
+        ),
       };
     }
 
@@ -133,15 +140,13 @@ async function invokeContractSdk(params: {
 
     return { ok: true, txHash: sent.hash, value };
   } catch (err) {
-    const raw = err instanceof Error ? err.message : String(err);
-    if (raw.includes("Error(Contract, #10)")) {
-      return {
-        ok: false,
-        error:
-          "Insufficient Testnet XLM balance (or recipient not allowlisted in SpendGuard). Note: 10,000 Testnet XLM is worth ~$1,100 USD at live market rates.",
-      };
-    }
-    return { ok: false, error: raw };
+    return {
+      ok: false,
+      error: friendlyError(
+        err,
+        "Could not complete this Stellar transaction. Please check your wallet balance and try again."
+      ),
+    };
   }
 }
 

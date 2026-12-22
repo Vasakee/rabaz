@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { Contact, MilestoneContractRecord } from "@/lib/types";
+import { friendlyError } from "@/lib/errors";
 
 interface Props {
   contacts: Contact[];
@@ -99,7 +100,7 @@ export function MilestoneContractsPanel({
       if (!res.ok) {
         await onUpdated({
           type: "err",
-          text: data.error || "Failed to lock milestone contract.",
+          text: friendlyError(data.error, "Could not lock this milestone contract. Please check your balance and try again."),
         });
       } else {
         await onUpdated({
@@ -135,7 +136,7 @@ export function MilestoneContractsPanel({
       if (!res.ok) {
         await onUpdated({
           type: "err",
-          text: data.error || "Milestone settlement failed.",
+          text: friendlyError(data.error, "Could not settle this milestone right now. Please try again."),
         });
       } else {
         const m = data.contract.milestones[milestoneIndex];
