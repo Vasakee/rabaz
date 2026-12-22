@@ -365,7 +365,7 @@ export function AgenticPaymentsPanel({
     }
   }
 
-  const curlSnippet = `curl -i "https://app-psi-six-55.vercel.app/api/agent/x402?service=fx-oracle"\n# Returns HTTP 402 + WWW-Authenticate: MPP challenge\n\ncurl -X POST "https://app-psi-six-55.vercel.app/api/agent/pay" \\\n  -H "Content-Type: application/json" \\\n  -d '{"recipientId":"tunde","amountUsd":0.25,"purpose":"FX Oracle Feed"}'`;
+  const curlSnippet = `curl -i "https://rabaz-pay.vercel.app/api/agent/x402?service=fx-oracle"\n# Returns HTTP 402 + WWW-Authenticate: MPP challenge\n\ncurl -X POST "https://rabaz-pay.vercel.app/api/agent/pay" \\\n  -H "Content-Type: application/json" \\\n  -d '{"recipientId":"tunde","amountUsd":0.25,"purpose":"FX Oracle Feed"}'`;
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">

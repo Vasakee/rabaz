@@ -2,8 +2,8 @@
 
 **Money that listens, splits, and protects itself — settled in 5 seconds on Stellar Protocol 30.**
 
-* **Live Demo:** https://app-psi-six-55.vercel.app/
-* **Live App Workspace:** https://app-psi-six-55.vercel.app/app
+* **Live Demo:** https://rabaz-pay.vercel.app/
+* **Live App Workspace:** https://rabaz-pay.vercel.app/app
 * **Stellar Testnet Contract (`rabaz-core`):** [`CDFYLHFXM35WXHBTA3PTCSOPXUXUQAAO4DZS5S4SZ42ZVEBXKFMFCXQ3`](https://stellar.expert/explorer/testnet/contract/CDFYLHFXM35WXHBTA3PTCSOPXUXUQAAO4DZS5S4SZ42ZVEBXKFMFCXQ3)
 
 Built for **Stellar Hacks: Full Orbit (2026)** on **Protocol 30 ("Bell")**.
@@ -18,9 +18,12 @@ Built for **Stellar Hacks: Full Orbit (2026)** on **Protocol 30 ("Bell")**.
 2. **Nigerian Banks (Paystack NIP) & Any Stellar Wallet (`Send`):** Verify real 10-digit NUBAN accounts across 10 major Nigerian banks (OPay, PalmPay, Kuda, Moniepoint, GTBank, Access, Zenith, UBA, First Bank, Wema) via Paystack, or send directly to any 56-character Stellar `G...` wallet—with an optional **Auto-Save Split %** slider settled in the same atomic transaction.
 3. **Receive Both Ways (`Receive`):** 1-step email onboarding automatically generates and funds a unique Stellar Testnet wallet via Friendbot, displays live **Horizon Testnet** incoming deposits, and creates shareable payment request links (`/app?payTo=G...&amount=...`).
 4. **Exact-Time Agent Scheduling with Human-in-the-Loop Permission (`Schedules`):** Schedule one-time or recurring (daily/weekly/monthly) payouts for an exact date and time. When the timer reaches `0`, the agent pauses and pops up an **Agent Asking Permission** banner (`Approve & Pay on Stellar` or `Decline`)—nothing leaves your wallet without approval.
-5. **Conditional Smart Escrow & Auto-Split Invoices (`Escrow` & `Invoices`):** Lock real tokens inside `rabaz-core` until delivery is approved (with automatic collaborator/tax splits on release, or deadline refund).
-6. **On-Chain AI Agent SpendGuard (`AI Agents` — `POST /api/agent/pay`):** HTTP `402` MPP ed25519 voucher endpoint where `rabaz-core` enforces per-transaction caps, rolling 24-hour daily budgets, recipient allowlists, and a voice-controlled kill-switch (`set_agent_frozen`) on-chain.
-7. **Live Market FX Rates & Open Receipts (`Receipts`):** Real-time `XLM/USD` and `USD/NGN` pricing from CoinGecko, persistent SQLite storage (`node:sqlite`), Light & Pure-Dark mode, and clickable **Stellar Expert** proof-of-payment receipts.
+5. **On-Chain Milestone Escrow Contracts & Auto-Split Invoices (`Escrow` & `Invoices`):** Lock an entire contract budget on Soroban divided into percentage-based milestones summing to `100%` (`10,000 bps`). Release each percentage only when a milestone is met (`approve_milestone`); unmet milestones pay `$0` and immediately refund back to the client (`reject_milestone`). Also supports single-release conditional escrow and payable invoice links.
+6. **Agentic Payments — HTTP 402 / MPP + On-Chain SpendGuard (`AI Agents`):**
+   * Real `GET /api/agent/x402` endpoint issuing genuine `HTTP 402 Payment Required` (`WWW-Authenticate: MPP`) challenges and unlocking live data upon `X-Payment-Proof: <stellar_tx_hash>`.
+   * **3-Tier Risk-Based Authorization (`ALLOW` / `REQUIRE_APPROVAL` / `REJECT 402`)**: Allowlisted merchants within per-tx cap settle autonomously on-chain; unknown vendors or over-cap amounts queue for 1-click human approval; frozen agents or over-24h-budget requests are blocked.
+   * Live **On-Chain SpendGuard Policy Editor** (`set_agent_policy`) + instant **Emergency Kill-Switch** (`set_agent_frozen`).
+7. **Live Market FX Rates, Neon Postgres & Open Receipts (`Receipts`):** Real-time `XLM/USD` and `USD/NGN` pricing from CoinGecko, persistent **Neon Postgres** storage on Vercel (with automatic local `node:sqlite` fallback), Light & Pure-Dark mode, mobile-first navigation, and clickable **Stellar Expert** proof-of-payment receipts.
 
 ---
 
@@ -38,19 +41,19 @@ flowchart LR
 ```
 
 ### Protocol 30 Soroban Contract (`contracts/rabaz-core`)
-* **SDK / Toolchain:** `soroban-sdk 30.0.0`, `stellar-cli 30.0.1`, `wasm32v1-none` (`16,983 bytes` optimized)
-* **Exported Functions (12):** `initialize`, `execute_split_payment`, `create_escrow`, `release_escrow`, `refund_escrow`, `set_agent_policy`, `set_agent_frozen`, `agent_pay`, `get_escrow`, `get_agent_policy`, `get_receipt`, `get_stats`.
-* **Unit Tests (`14/14` passing):** Real `StellarAssetClient` token balance verification across atomic splits, rounding remainder distribution, invalid split/amount rejections, double-initialization guard, escrow create/release/double-release, deadline refund, and SpendGuard + unauthorized overwrite + kill-switch enforcement.
+* **SDK / Toolchain:** `soroban-sdk 30.0.0`, `stellar-cli 30.0.1`, `wasm32v1-none` (`23,642 bytes` optimized)
+* **Exported Functions (16):** `initialize`, `execute_split_payment`, `create_escrow`, `release_escrow`, `refund_escrow`, `create_milestone_contract`, `approve_milestone`, `reject_milestone`, `get_milestone_contract`, `set_agent_policy`, `set_agent_frozen`, `agent_pay`, `get_escrow`, `get_agent_policy`, `get_receipt`, `get_stats`.
+* **Unit Tests (`14/14` passing):** Real `StellarAssetClient` token balance verification across atomic splits, rounding remainder distribution, invalid split/amount rejections, double-initialization guard, escrow create/release/double-release, deadline refund, full 3-stage milestone lifecycle (approve/reject/refund/double-settle guard), and SpendGuard + unauthorized overwrite + kill-switch enforcement.
 
 ---
 
 ## Live Stellar Testnet Verification (Protocol 30 "Bell")
 * **Contract ID:** [`CDFYLHFXM35WXHBTA3PTCSOPXUXUQAAO4DZS5S4SZ42ZVEBXKFMFCXQ3`](https://stellar.expert/explorer/testnet/contract/CDFYLHFXM35WXHBTA3PTCSOPXUXUQAAO4DZS5S4SZ42ZVEBXKFMFCXQ3)
-* **WASM Hash:** `1afce11fbfde10206fa57b2170b5106906d75b21f8542f4cc2428648043de362`
-* **Deploy Tx:** [`638585c72749d49b9ef7ed37599831ca0d0a6fea1fd23e99d80ece98bccdf2e0`](https://stellar.expert/explorer/testnet/tx/638585c72749d49b9ef7ed37599831ca0d0a6fea1fd23e99d80ece98bccdf2e0)
-* **Initialize Tx:** [`a5ffd3ac77a7a57e468e6287c6cbb2b8d1b945619f4d00998dd2dc261ce0a758`](https://stellar.expert/explorer/testnet/tx/a5ffd3ac77a7a57e468e6287c6cbb2b8d1b945619f4d00998dd2dc261ce0a758)
-* **SpendGuard Policy Tx:** [`92e7b30d044ebb85ddca74078de0c7f83fff7d725ae15125ccde635fc1825107`](https://stellar.expert/explorer/testnet/tx/92e7b30d044ebb85ddca74078de0c7f83fff7d725ae15125ccde635fc1825107)
-* **Live Atomic Multi-Split Tx (80% / 20% in 5.2s):** [`d96d9d60a11c8ab9a6ebc649d954b8ed1ecb782d8f7bcb1ec837508b290b1a8c`](https://stellar.expert/explorer/testnet/tx/d96d9d60a11c8ab9a6ebc649d954b8ed1ecb782d8f7bcb1ec837508b290b1a8c)
+* **WASM Hash:** `07f223d9a02adc8a29d2e67102d2805269ded2a8789e4da5be734bfae8b878de`
+* **Deploy Tx:** [`f75acc7ed42aa1cc75bf80f654ad9b3f914124770a3fa3cd35fdb309e0e9990f`](https://stellar.expert/explorer/testnet/tx/f75acc7ed42aa1cc75bf80f654ad9b3f914124770a3fa3cd35fdb309e0e9990f)
+* **Initialize Tx:** [`f9dc304963f0d7804c0bd482013ee71710a628261f5b65c65964beab30abed7c`](https://stellar.expert/explorer/testnet/tx/f9dc304963f0d7804c0bd482013ee71710a628261f5b65c65964beab30abed7c)
+* **SpendGuard Policy Tx:** [`814e51a0f6b4125342bebe694b7f7b9218362741087e13edc4d19fd022138d0b`](https://stellar.expert/explorer/testnet/tx/814e51a0f6b4125342bebe694b7f7b9218362741087e13edc4d19fd022138d0b)
+* **Live HTTP 402 / MPP Agent Checkout Tx:** [`351af1bd23bc2b2aab22d01a5b85a59b7d4adb4a652ff868f5ddae7277304809`](https://stellar.expert/explorer/testnet/tx/351af1bd23bc2b2aab22d01a5b85a59b7d4adb4a652ff868f5ddae7277304809)
 
 ---
 
