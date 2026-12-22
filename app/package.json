@@ -8,6 +8,7 @@
     "start": "next start -p 3001"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@stellar/mpp": "^0.7.1",
     "@stellar/stellar-sdk": "^17.5.0",
     "lucide-react": "^0.475.0",

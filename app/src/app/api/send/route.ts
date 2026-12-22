@@ -94,7 +94,7 @@ export async function POST(req: Request) {
     }
 
     const receipt = {
-      id: nextReceiptId(),
+      id: await nextReceiptId(),
       onChainId: res.onChainId,
       kind: "split" as const,
       title: `Wallet Transfer → ${dest.slice(0, 6)}…${dest.slice(-6)}`,
@@ -125,7 +125,7 @@ export async function POST(req: Request) {
       explorerUrl: res.txHash ? explorerTxUrl(res.txHash) : undefined,
     };
 
-    saveReceipt(receipt);
+    await saveReceipt(receipt);
     return NextResponse.json({ ok: true, receipt });
   }
 
@@ -200,7 +200,7 @@ export async function POST(req: Request) {
   }
 
   const receipt = {
-    id: nextReceiptId(),
+    id: await nextReceiptId(),
     onChainId: onChainRes.onChainId,
     kind: "split" as const,
     title: `NGN Bank → ${accountName} (${bank.shortName} · ${accountNumber})`,
@@ -232,7 +232,7 @@ export async function POST(req: Request) {
     mppVoucherSig: `PAYSTACK:${payout.nipReference}`,
   };
 
-  saveReceipt(receipt);
+  await saveReceipt(receipt);
   return NextResponse.json({
     ok: true,
     receipt,

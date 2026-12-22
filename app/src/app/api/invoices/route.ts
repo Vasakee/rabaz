@@ -13,9 +13,9 @@ export async function POST(req: Request) {
     escrowProtected?: boolean;
   };
 
-  const rates = await getLiveRates();
+  const [rates, existing] = await Promise.all([getLiveRates(), listInvoices()]);
   const amountUsd = Math.max(1, Number(body.amountUsd || 15));
-  const id = `RBZ-${1044 + listInvoices().length}`;
+  const id = `RBZ-${1044 + existing.length}`;
   const invoice = {
     id,
     title: (body.title || "Design & Engineering Milestone").slice(0, 80),
@@ -30,6 +30,6 @@ export async function POST(req: Request) {
     createdAt: Math.floor(Date.now() / 1000),
   };
 
-  insertInvoice(invoice);
+  await insertInvoice(invoice);
   return NextResponse.json({ ok: true, invoice });
 }

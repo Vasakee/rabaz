@@ -72,7 +72,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const escrow = insertEscrow({
+  const escrow = await insertEscrow({
     onChainId: res.onChainId,
     title,
     payer: signer.address,
@@ -90,7 +90,7 @@ export async function POST(req: Request) {
   });
 
   const receipt = {
-    id: nextReceiptId(),
+    id: await nextReceiptId(),
     onChainId: res.onChainId,
     kind: "escrow_create" as const,
     title: `Escrow Locked: ${title}`,
@@ -103,10 +103,10 @@ export async function POST(req: Request) {
     txHash: res.txHash,
     explorerUrl: res.txHash ? explorerTxUrl(res.txHash) : undefined,
   };
-  saveReceipt(receipt);
+  await saveReceipt(receipt);
 
   if (body.invoiceId) {
-    updateInvoiceStatus(body.invoiceId, "escrowed", receipt.id);
+    await updateInvoiceStatus(body.invoiceId, "escrowed", receipt.id);
   }
 
   return NextResponse.json({ ok: true, escrow, receipt });
@@ -117,7 +117,8 @@ export async function PATCH(req: Request) {
   const body = (await req.json()) as { escrowId: number };
   const [signer, rates] = await Promise.all([getActiveSigner(), getLiveRates()]);
 
-  const escrow = listEscrows().find((e) => e.id === Number(body.escrowId));
+  const escrows = await listEscrows();
+  const escrow = escrows.find((e) => e.id === Number(body.escrowId));
   if (!escrow) {
     return NextResponse.json({ error: "Escrow not found" }, { status: 404 });
   }
@@ -137,7 +138,7 @@ export async function PATCH(req: Request) {
   }
 
   const releaseUrl = res.txHash ? explorerTxUrl(res.txHash) : undefined;
-  markEscrowReleased(escrow.id, res.txHash, releaseUrl);
+  await markEscrowReleased(escrow.id, res.txHash, releaseUrl);
 
   const splits =
     escrow.splitBps > 0 && escrow.splitRecipientName
@@ -160,7 +161,7 @@ export async function PATCH(req: Request) {
       : [{ name: escrow.recipientName, pct: 100, amountUsd: escrow.amountUsd }];
 
   const receipt = {
-    id: nextReceiptId(),
+    id: await nextReceiptId(),
     onChainId: res.onChainId,
     kind: "escrow_release" as const,
     title: `Escrow Released: ${escrow.title}`,
@@ -174,7 +175,7 @@ export async function PATCH(req: Request) {
     txHash: res.txHash,
     explorerUrl: releaseUrl,
   };
-  saveReceipt(receipt);
+  await saveReceipt(receipt);
 
   return NextResponse.json({ ok: true, receipt });
 }

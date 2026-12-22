@@ -1,14 +1,26 @@
 import fs from "node:fs";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { neon } from "@neondatabase/serverless";
 
-const g = globalThis as unknown as { __rabazDb?: DatabaseSync };
+export function isPostgresEnabled(): boolean {
+  return Boolean(process.env.DATABASE_URL);
+}
 
-function resolveDbPath(): string {
-  // Use /tmp on serverless read-only environments (e.g. Vercel), local app/.rabaz.sqlite otherwise
-  if (process.env.VERCEL) {
-    return "/tmp/rabaz.sqlite";
+const g = globalThis as unknown as {
+  __rabazSqlite?: DatabaseSync;
+  __rabazNeon?: ReturnType<typeof neon>;
+};
+
+function getNeonClient() {
+  if (!g.__rabazNeon) {
+    g.__rabazNeon = neon(process.env.DATABASE_URL!);
   }
+  return g.__rabazNeon;
+}
+
+function resolveSqlitePath(): string {
+  if (process.env.VERCEL) return "/tmp/rabaz.sqlite";
   const localPath = path.join(process.cwd(), ".rabaz.sqlite");
   try {
     fs.accessSync(process.cwd(), fs.constants.W_OK);
@@ -18,11 +30,11 @@ function resolveDbPath(): string {
   }
 }
 
-export function getDb(): DatabaseSync {
-  if (!g.__rabazDb) {
-    const db = new DatabaseSync(resolveDbPath());
+export function getSqliteDb(): DatabaseSync {
+  if (!g.__rabazSqlite) {
+    const db = new DatabaseSync(resolveSqlitePath());
     db.exec(`
-      CREATE TABLE IF NOT EXISTS users (
+      CREATE TABLE IF NOT EXISTS rabaz_users (
         id TEXT PRIMARY KEY,
         full_name TEXT NOT NULL,
         email TEXT NOT NULL UNIQUE,
@@ -31,7 +43,7 @@ export function getDb(): DatabaseSync {
         created_at INTEGER NOT NULL
       );
 
-      CREATE TABLE IF NOT EXISTS schedules (
+      CREATE TABLE IF NOT EXISTS rabaz_schedules (
         id TEXT PRIMARY KEY,
         user_id TEXT NOT NULL,
         title TEXT NOT NULL,
@@ -53,7 +65,7 @@ export function getDb(): DatabaseSync {
         last_explorer_url TEXT
       );
 
-      CREATE TABLE IF NOT EXISTS escrows (
+      CREATE TABLE IF NOT EXISTS rabaz_escrows (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         on_chain_id INTEGER,
         title TEXT NOT NULL,
@@ -73,7 +85,7 @@ export function getDb(): DatabaseSync {
         release_explorer_url TEXT
       );
 
-      CREATE TABLE IF NOT EXISTS invoices (
+      CREATE TABLE IF NOT EXISTS rabaz_invoices (
         id TEXT PRIMARY KEY,
         title TEXT NOT NULL,
         merchant_name TEXT NOT NULL,
@@ -88,7 +100,7 @@ export function getDb(): DatabaseSync {
         receipt_id TEXT
       );
 
-      CREATE TABLE IF NOT EXISTS receipts (
+      CREATE TABLE IF NOT EXISTS rabaz_receipts (
         id TEXT PRIMARY KEY,
         on_chain_id INTEGER,
         kind TEXT NOT NULL,
@@ -105,8 +117,66 @@ export function getDb(): DatabaseSync {
         mpp_voucher_sig TEXT
       );
     `);
-
-    g.__rabazDb = db;
+    g.__rabazSqlite = db;
   }
-  return g.__rabazDb;
+  return g.__rabazSqlite;
+}
+
+/**
+ * Converts Postgres $1, $2... placeholders to SQLite ? placeholders when running locally without DATABASE_URL.
+ */
+function toSqliteSql(pgSql: string): string {
+  return pgSql
+    .replace(/\$\d+/g, "?")
+    .replace(/ON CONFLICT DO NOTHING/gi, "")
+    .replace(/INSERT INTO/gi, (m) =>
+      pgSql.toUpperCase().includes("ON CONFLICT DO NOTHING")
+        ? "INSERT OR IGNORE INTO"
+        : m
+    );
+}
+
+function toSqliteParams(params: unknown[]): SQLInputValue[] {
+  return params.map((p) => {
+    if (p === undefined || p === null) return null;
+    if (typeof p === "boolean") return p ? 1 : 0;
+    if (typeof p === "number" || typeof p === "string") return p;
+    return String(p);
+  });
+}
+
+export async function dbAll(
+  pgSql: string,
+  params: unknown[] = []
+): Promise<Array<Record<string, unknown>>> {
+  if (isPostgresEnabled()) {
+    const sql = getNeonClient();
+    const rows = await sql.query(pgSql, params);
+    return rows as Array<Record<string, unknown>>;
+  }
+  const db = getSqliteDb();
+  return db
+    .prepare(toSqliteSql(pgSql))
+    .all(...toSqliteParams(params)) as Array<Record<string, unknown>>;
+}
+
+export async function dbOne(
+  pgSql: string,
+  params: unknown[] = []
+): Promise<Record<string, unknown> | null> {
+  const rows = await dbAll(pgSql, params);
+  return rows[0] ?? null;
+}
+
+export async function dbRun(
+  pgSql: string,
+  params: unknown[] = []
+): Promise<void> {
+  if (isPostgresEnabled()) {
+    const sql = getNeonClient();
+    await sql.query(pgSql, params);
+    return;
+  }
+  const db = getSqliteDb();
+  db.prepare(toSqliteSql(pgSql)).run(...toSqliteParams(params));
 }

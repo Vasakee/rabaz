@@ -106,7 +106,7 @@ export async function POST(req: Request) {
   policy.spentTodayUsd = Number((policy.spentTodayUsd + amountUsd).toFixed(2));
 
   const receipt = {
-    id: nextReceiptId(),
+    id: await nextReceiptId(),
     onChainId: res.onChainId,
     kind: "agent_pay" as const,
     title: body.purpose || `AI Agent paid ${contact.name}`,
@@ -121,7 +121,7 @@ export async function POST(req: Request) {
     explorerUrl: res.txHash ? explorerTxUrl(res.txHash) : undefined,
     mppVoucherSig,
   };
-  saveReceipt(receipt);
+  await saveReceipt(receipt);
 
   return NextResponse.json({
     ok: true,

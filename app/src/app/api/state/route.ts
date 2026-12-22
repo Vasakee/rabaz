@@ -21,10 +21,14 @@ export async function GET() {
   const store = getStore();
   const onChain = isOnChainConfigured();
   const signer = await getActiveSigner();
-  const [walletBalanceXlm, liveRates] = await Promise.all([
-    fetchTestnetXlmBalance(signer.address),
-    getLiveRates(),
-  ]);
+  const [walletBalanceXlm, liveRates, escrows, invoices, receipts] =
+    await Promise.all([
+      fetchTestnetXlmBalance(signer.address),
+      getLiveRates(),
+      listEscrows(),
+      listInvoices(),
+      listReceipts(),
+    ]);
 
   return NextResponse.json({
     mode: onChain ? "stellar-testnet" : "unconfigured",
@@ -43,9 +47,9 @@ export async function GET() {
     },
     banks: NIGERIAN_BANKS,
     contacts: store.contacts,
-    escrows: listEscrows(),
-    invoices: listInvoices(),
+    escrows,
+    invoices,
     agentPolicy: store.agentPolicy,
-    receipts: listReceipts(),
+    receipts,
   });
 }

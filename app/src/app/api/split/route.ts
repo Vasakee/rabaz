@@ -71,7 +71,7 @@ export async function POST(req: Request) {
   }
 
   const receipt = {
-    id: nextReceiptId(),
+    id: await nextReceiptId(),
     onChainId: res.onChainId,
     kind: "split" as const,
     title: body.memo || "Atomic Multi-Split Payment",
@@ -90,9 +90,9 @@ export async function POST(req: Request) {
     explorerUrl: res.txHash ? explorerTxUrl(res.txHash) : undefined,
   };
 
-  saveReceipt(receipt);
+  await saveReceipt(receipt);
   if (body.invoiceId) {
-    updateInvoiceStatus(body.invoiceId, "paid", receipt.id);
+    await updateInvoiceStatus(body.invoiceId, "paid", receipt.id);
   }
 
   return NextResponse.json({ ok: true, receipt });

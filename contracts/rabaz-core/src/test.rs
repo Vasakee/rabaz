@@ -13,6 +13,7 @@ fn setup() -> (
     Address,
     TokenClient<'static>,
     StellarAssetClient<'static>,
+    Address,
 ) {
     let env = Env::default();
     env.mock_all_auths();
@@ -32,12 +33,19 @@ fn setup() -> (
     let token_client = TokenClient::new(&env, &token_id);
     let token_sac = StellarAssetClient::new(&env, &token_id);
 
-    (env, client, token_id, token_client, token_sac)
+    (env, client, token_id, token_client, token_sac, admin)
+}
+
+#[test]
+fn test_double_initialize_rejected() {
+    let (_, client, _, _, _, admin) = setup();
+    let res = client.try_initialize(&admin);
+    assert_eq!(res, Err(Ok(RabazError::AlreadyInitialized)));
 }
 
 #[test]
 fn test_atomic_multi_split_payment() {
-    let (env, client, token_id, token, sac) = setup();
+    let (env, client, token_id, token, sac, _) = setup();
     let payer = Address::generate(&env);
     let tunde = Address::generate(&env);
     let savings = Address::generate(&env);
@@ -66,11 +74,93 @@ fn test_atomic_multi_split_payment() {
     assert_eq!(token.balance(&payer), 500_000);
     assert_eq!(token.balance(&tunde), 400_000);
     assert_eq!(token.balance(&savings), 100_000);
+    assert_eq!(client.get_receipt(&1).total_amount, 500_000);
+}
+
+#[test]
+fn test_split_rejects_invalid_bps_and_zero_amount() {
+    let (env, client, token_id, _, sac, _) = setup();
+    let payer = Address::generate(&env);
+    let r1 = Address::generate(&env);
+    sac.mint(&payer, &1_000_000);
+
+    // Empty splits rejected
+    let empty: Vec<SplitShare> = Vec::new(&env);
+    assert_eq!(
+        client.try_execute_split_payment(
+            &payer,
+            &token_id,
+            &100_000,
+            &empty,
+            &String::from_str(&env, "empty")
+        ),
+        Err(Ok(RabazError::InvalidSplits))
+    );
+
+    // Splits not summing to 10_000 rejected
+    let mut bad_sum = Vec::new(&env);
+    bad_sum.push_back(SplitShare {
+        recipient: r1.clone(),
+        bps: 9_000,
+    });
+    assert_eq!(
+        client.try_execute_split_payment(
+            &payer,
+            &token_id,
+            &100_000,
+            &bad_sum,
+            &String::from_str(&env, "bad sum")
+        ),
+        Err(Ok(RabazError::InvalidSplits))
+    );
+
+    // Zero / negative amount rejected
+    let mut good = Vec::new(&env);
+    good.push_back(SplitShare {
+        recipient: r1,
+        bps: 10_000,
+    });
+    assert_eq!(
+        client.try_execute_split_payment(
+            &payer,
+            &token_id,
+            &0,
+            &good,
+            &String::from_str(&env, "zero")
+        ),
+        Err(Ok(RabazError::InvalidAmount))
+    );
+}
+
+#[test]
+fn test_split_distributes_rounding_remainder_completely() {
+    let (env, client, token_id, token, sac, _) = setup();
+    let payer = Address::generate(&env);
+    let a = Address::generate(&env);
+    let b = Address::generate(&env);
+    let c = Address::generate(&env);
+    sac.mint(&payer, &100);
+
+    let mut splits = Vec::new(&env);
+    splits.push_back(SplitShare { recipient: a.clone(), bps: 3_333 });
+    splits.push_back(SplitShare { recipient: b.clone(), bps: 3_333 });
+    splits.push_back(SplitShare { recipient: c.clone(), bps: 3_334 });
+
+    client.execute_split_payment(
+        &payer,
+        &token_id,
+        &100,
+        &splits,
+        &String::from_str(&env, "3-way rounding"),
+    );
+
+    assert_eq!(token.balance(&payer), 0);
+    assert_eq!(token.balance(&a) + token.balance(&b) + token.balance(&c), 100);
 }
 
 #[test]
 fn test_escrow_create_and_release_with_split() {
-    let (env, client, token_id, token, sac) = setup();
+    let (env, client, token_id, token, sac, _) = setup();
     let client_addr = Address::generate(&env);
     let maya = Address::generate(&env);
     let tax_vault = Address::generate(&env);
@@ -97,11 +187,50 @@ fn test_escrow_create_and_release_with_split() {
     assert_eq!(token.balance(&maya), 900_000);
     assert_eq!(token.balance(&tax_vault), 100_000);
     assert_eq!(client.get_escrow(&1).status, EscrowStatus::Released);
+
+    // Double release must fail cleanly
+    assert_eq!(client.try_release_escrow(&1), Err(Ok(RabazError::EscrowNotOpen)));
+}
+
+#[test]
+fn test_escrow_rejects_invalid_amount_and_split_bps() {
+    let (env, client, token_id, _, sac, _) = setup();
+    let payer = Address::generate(&env);
+    let recipient = Address::generate(&env);
+    sac.mint(&payer, &1_000_000);
+
+    assert_eq!(
+        client.try_create_escrow(
+            &payer,
+            &recipient,
+            &token_id,
+            &0,
+            &recipient,
+            &0,
+            &String::from_str(&env, "zero"),
+            &(1_765_900_000 + 3600),
+        ),
+        Err(Ok(RabazError::InvalidAmount))
+    );
+
+    assert_eq!(
+        client.try_create_escrow(
+            &payer,
+            &recipient,
+            &token_id,
+            &500_000,
+            &recipient,
+            &10_000, // split_bps must be < 10_000
+            &String::from_str(&env, "100% split"),
+            &(1_765_900_000 + 3600),
+        ),
+        Err(Ok(RabazError::InvalidSplits))
+    );
 }
 
 #[test]
 fn test_escrow_refund_after_deadline() {
-    let (env, client, token_id, token, sac) = setup();
+    let (env, client, token_id, token, sac, _) = setup();
     let payer = Address::generate(&env);
     let vendor = Address::generate(&env);
 
@@ -120,8 +249,10 @@ fn test_escrow_refund_after_deadline() {
     );
 
     // Too early -> rejected
-    let early = client.try_refund_escrow(&1);
-    assert_eq!(early, Err(Ok(RabazError::DeadlineNotReached)));
+    assert_eq!(
+        client.try_refund_escrow(&1),
+        Err(Ok(RabazError::DeadlineNotReached))
+    );
 
     // After deadline -> refunded in full
     env.ledger().with_mut(|li| {
@@ -130,11 +261,25 @@ fn test_escrow_refund_after_deadline() {
     client.refund_escrow(&1);
     assert_eq!(token.balance(&payer), 500_000);
     assert_eq!(client.get_escrow(&1).status, EscrowStatus::Refunded);
+
+    // Double refund rejected
+    assert_eq!(
+        client.try_refund_escrow(&1),
+        Err(Ok(RabazError::EscrowNotOpen))
+    );
+}
+
+#[test]
+fn test_escrow_and_receipt_not_found() {
+    let (_, client, _, _, _, _) = setup();
+    assert_eq!(client.try_get_escrow(&999), Err(Ok(RabazError::EscrowNotFound)));
+    assert_eq!(client.try_get_receipt(&999), Err(Ok(RabazError::ReceiptNotFound)));
+    assert_eq!(client.get_stats(), (0, 0));
 }
 
 #[test]
 fn test_agent_spend_guard_and_kill_switch() {
-    let (env, client, token_id, token, sac) = setup();
+    let (env, client, token_id, token, sac, _) = setup();
     let owner = Address::generate(&env);
     let agent = Address::generate(&env);
     let approved_supplier = Address::generate(&env);
@@ -219,4 +364,28 @@ fn test_agent_spend_guard_and_kill_switch() {
         &String::from_str(&env, "Next day invoice"),
     );
     assert_eq!(token.balance(&approved_supplier), 330_000);
+}
+
+#[test]
+fn test_agent_policy_rejects_invalid_limits_and_unauthorized_overwrite() {
+    let (env, client, _, _, _, _) = setup();
+    let owner = Address::generate(&env);
+    let attacker = Address::generate(&env);
+    let agent = Address::generate(&env);
+    let empty: Vec<Address> = Vec::new(&env);
+
+    // max_per_tx > daily_limit rejected
+    assert_eq!(
+        client.try_set_agent_policy(&owner, &agent, &500_000, &100_000, &empty),
+        Err(Ok(RabazError::InvalidAmount))
+    );
+
+    // Valid policy set by owner
+    client.set_agent_policy(&owner, &agent, &100_000, &500_000, &empty);
+
+    // Different caller cannot overwrite owner's policy
+    assert_eq!(
+        client.try_set_agent_policy(&attacker, &agent, &500_000, &500_000, &empty),
+        Err(Ok(RabazError::Unauthorized))
+    );
 }

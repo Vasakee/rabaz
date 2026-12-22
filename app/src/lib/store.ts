@@ -1,4 +1,4 @@
-import { getDb } from "./db";
+import { dbAll, dbOne, dbRun } from "./db";
 import type {
   AgentPolicyRecord,
   Contact,
@@ -76,10 +76,10 @@ export function getStore(): RabazStore {
   return g.__rabazMeta;
 }
 
-export function listEscrows(): EscrowRecord[] {
-  const rows = getDb()
-    .prepare("SELECT * FROM escrows ORDER BY id DESC LIMIT 50")
-    .all() as Array<Record<string, unknown>>;
+export async function listEscrows(): Promise<EscrowRecord[]> {
+  const rows = await dbAll(
+    "SELECT * FROM rabaz_escrows ORDER BY id DESC LIMIT 50"
+  );
   return rows.map((r) => ({
     id: Number(r.id),
     onChainId: r.on_chain_id ? Number(r.on_chain_id) : undefined,
@@ -87,7 +87,9 @@ export function listEscrows(): EscrowRecord[] {
     payer: String(r.payer),
     recipientName: String(r.recipient_name),
     recipientAddress: String(r.recipient_address),
-    splitRecipientName: r.split_recipient_name ? String(r.split_recipient_name) : undefined,
+    splitRecipientName: r.split_recipient_name
+      ? String(r.split_recipient_name)
+      : undefined,
     splitBps: Number(r.split_bps),
     amountUsd: Number(r.amount_usd),
     amountStroops: Number(r.amount_stroops),
@@ -97,17 +99,20 @@ export function listEscrows(): EscrowRecord[] {
     txHash: r.tx_hash ? String(r.tx_hash) : undefined,
     explorerUrl: r.explorer_url ? String(r.explorer_url) : undefined,
     releaseTxHash: r.release_tx_hash ? String(r.release_tx_hash) : undefined,
-    releaseExplorerUrl: r.release_explorer_url ? String(r.release_explorer_url) : undefined,
+    releaseExplorerUrl: r.release_explorer_url
+      ? String(r.release_explorer_url)
+      : undefined,
   }));
 }
 
-export function insertEscrow(e: Omit<EscrowRecord, "id">): EscrowRecord {
-  const res = getDb()
-    .prepare(
-      `INSERT INTO escrows (on_chain_id, title, payer, recipient_name, recipient_address, split_recipient_name, split_bps, amount_usd, amount_stroops, status, deadline, created_at, tx_hash, explorer_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
+export async function insertEscrow(
+  e: Omit<EscrowRecord, "id">
+): Promise<EscrowRecord> {
+  const row = await dbOne(
+    `INSERT INTO rabaz_escrows (on_chain_id, title, payer, recipient_name, recipient_address, split_recipient_name, split_bps, amount_usd, amount_stroops, status, deadline, created_at, tx_hash, explorer_url)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+     RETURNING id`,
+    [
       e.onChainId ?? null,
       e.title,
       e.payer,
@@ -121,71 +126,74 @@ export function insertEscrow(e: Omit<EscrowRecord, "id">): EscrowRecord {
       e.deadline,
       e.createdAt,
       e.txHash ?? null,
-      e.explorerUrl ?? null
-    );
-  return { ...e, id: Number(res.lastInsertRowid) };
+      e.explorerUrl ?? null,
+    ]
+  );
+  return { ...e, id: Number(row?.id || 1) };
 }
 
-export function markEscrowReleased(
+export async function markEscrowReleased(
   id: number,
   releaseTxHash?: string,
   releaseExplorerUrl?: string
-): void {
-  getDb()
-    .prepare(
-      `UPDATE escrows SET status = 'released', release_tx_hash = ?, release_explorer_url = ? WHERE id = ?`
-    )
-    .run(releaseTxHash ?? null, releaseExplorerUrl ?? null, id);
+): Promise<void> {
+  await dbRun(
+    `UPDATE rabaz_escrows SET status = 'released', release_tx_hash = $1, release_explorer_url = $2 WHERE id = $3`,
+    [releaseTxHash ?? null, releaseExplorerUrl ?? null, id]
+  );
 }
 
-export function listInvoices(): InvoiceRecord[] {
-  const db = getDb();
-  const countRow = db.prepare("SELECT COUNT(*) as c FROM invoices").get() as { c: number };
-  if (countRow.c === 0) {
+export async function listInvoices(): Promise<InvoiceRecord[]> {
+  const countRow = await dbOne("SELECT COUNT(*) as c FROM rabaz_invoices");
+  if (Number(countRow?.c || 0) === 0) {
     const now = Math.floor(Date.now() / 1000);
-    db.prepare(
-      `INSERT INTO invoices (id, title, merchant_name, recipient_id, split_recipient_id, split_bps, amount_usd, amount_stroops, escrow_protected, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      "RBZ-1042",
-      "Brand Identity & Landing Page Sprint",
-      "Maya Studio",
-      "maya",
-      "savings",
-      1500,
-      12,
-      usdToStroops(12),
-      1,
-      "unpaid",
-      now - 3600
+    await dbRun(
+      `INSERT INTO rabaz_invoices (id, title, merchant_name, recipient_id, split_recipient_id, split_bps, amount_usd, amount_stroops, escrow_protected, status, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT DO NOTHING`,
+      [
+        "RBZ-1042",
+        "Brand Identity & Landing Page Sprint",
+        "Maya Studio",
+        "maya",
+        "savings",
+        1500,
+        12,
+        usdToStroops(12),
+        true,
+        "unpaid",
+        now - 3600,
+      ]
     );
-    db.prepare(
-      `INSERT INTO invoices (id, title, merchant_name, recipient_id, split_recipient_id, split_bps, amount_usd, amount_stroops, escrow_protected, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      "RBZ-1043",
-      "API Integration & Deployment",
-      "Tunde Dev",
-      "tunde",
-      "maya",
-      2000,
-      8,
-      usdToStroops(8),
-      0,
-      "unpaid",
-      now - 1800
+    await dbRun(
+      `INSERT INTO rabaz_invoices (id, title, merchant_name, recipient_id, split_recipient_id, split_bps, amount_usd, amount_stroops, escrow_protected, status, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT DO NOTHING`,
+      [
+        "RBZ-1043",
+        "API Integration & Deployment",
+        "Tunde Dev",
+        "tunde",
+        "maya",
+        2000,
+        8,
+        usdToStroops(8),
+        false,
+        "unpaid",
+        now - 1800,
+      ]
     );
   }
 
-  const rows = db
-    .prepare("SELECT * FROM invoices ORDER BY created_at DESC LIMIT 50")
-    .all() as Array<Record<string, unknown>>;
+  const rows = await dbAll(
+    "SELECT * FROM rabaz_invoices ORDER BY created_at DESC LIMIT 50"
+  );
   return rows.map((r) => ({
     id: String(r.id),
     title: String(r.title),
     merchantName: String(r.merchant_name),
     recipientId: String(r.recipient_id),
-    splitRecipientId: r.split_recipient_id ? String(r.split_recipient_id) : undefined,
+    splitRecipientId: r.split_recipient_id
+      ? String(r.split_recipient_id)
+      : undefined,
     splitBps: Number(r.split_bps),
     amountUsd: Number(r.amount_usd),
     amountStroops: Number(r.amount_stroops),
@@ -196,13 +204,11 @@ export function listInvoices(): InvoiceRecord[] {
   }));
 }
 
-export function insertInvoice(inv: InvoiceRecord): void {
-  getDb()
-    .prepare(
-      `INSERT INTO invoices (id, title, merchant_name, recipient_id, split_recipient_id, split_bps, amount_usd, amount_stroops, escrow_protected, status, created_at, receipt_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
+export async function insertInvoice(inv: InvoiceRecord): Promise<void> {
+  await dbRun(
+    `INSERT INTO rabaz_invoices (id, title, merchant_name, recipient_id, split_recipient_id, split_bps, amount_usd, amount_stroops, escrow_protected, status, created_at, receipt_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+    [
       inv.id,
       inv.title,
       inv.merchantName,
@@ -211,37 +217,35 @@ export function insertInvoice(inv: InvoiceRecord): void {
       inv.splitBps,
       inv.amountUsd,
       inv.amountStroops,
-      inv.escrowProtected ? 1 : 0,
+      inv.escrowProtected,
       inv.status,
       inv.createdAt,
-      inv.receiptId ?? null
-    );
+      inv.receiptId ?? null,
+    ]
+  );
 }
 
-export function updateInvoiceStatus(
+export async function updateInvoiceStatus(
   id: string,
   status: "paid" | "escrowed",
   receiptId: string
-): void {
-  getDb()
-    .prepare("UPDATE invoices SET status = ?, receipt_id = ? WHERE id = ?")
-    .run(status, receiptId, id);
+): Promise<void> {
+  await dbRun(
+    "UPDATE rabaz_invoices SET status = $1, receipt_id = $2 WHERE id = $3",
+    [status, receiptId, id]
+  );
 }
 
-export function nextReceiptId(): string {
-  const row = getDb()
-    .prepare("SELECT COUNT(*) as c FROM receipts")
-    .get() as { c: number };
-  return `RCP-${101 + Number(row.c)}`;
+export async function nextReceiptId(): Promise<string> {
+  const row = await dbOne("SELECT COUNT(*) as c FROM rabaz_receipts");
+  return `RCP-${101 + Number(row?.c || 0)}`;
 }
 
-export function saveReceipt(r: ReceiptRecord): void {
-  getDb()
-    .prepare(
-      `INSERT INTO receipts (id, on_chain_id, kind, title, amount_usd, amount_ngn, amount_stroops, splits_json, settlement_ms, timestamp, on_chain, tx_hash, explorer_url, mpp_voucher_sig)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
+export async function saveReceipt(r: ReceiptRecord): Promise<void> {
+  await dbRun(
+    `INSERT INTO rabaz_receipts (id, on_chain_id, kind, title, amount_usd, amount_ngn, amount_stroops, splits_json, settlement_ms, timestamp, on_chain, tx_hash, explorer_url, mpp_voucher_sig)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) ON CONFLICT DO NOTHING`,
+    [
       r.id,
       r.onChainId ?? null,
       r.kind,
@@ -252,17 +256,18 @@ export function saveReceipt(r: ReceiptRecord): void {
       r.splits ? JSON.stringify(r.splits) : null,
       r.settlementMs,
       r.timestamp,
-      r.onChain ? 1 : 0,
+      r.onChain,
       r.txHash ?? null,
       r.explorerUrl ?? null,
-      r.mppVoucherSig ?? null
-    );
+      r.mppVoucherSig ?? null,
+    ]
+  );
 }
 
-export function listReceipts(): ReceiptRecord[] {
-  const rows = getDb()
-    .prepare("SELECT * FROM receipts ORDER BY timestamp DESC LIMIT 50")
-    .all() as Array<Record<string, unknown>>;
+export async function listReceipts(): Promise<ReceiptRecord[]> {
+  const rows = await dbAll(
+    "SELECT * FROM rabaz_receipts ORDER BY timestamp DESC LIMIT 50"
+  );
   return rows.map((r) => ({
     id: String(r.id),
     onChainId: r.on_chain_id ? Number(r.on_chain_id) : undefined,

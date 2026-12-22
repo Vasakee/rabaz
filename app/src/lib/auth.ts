@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { Keypair } from "@stellar/stellar-sdk";
-import { getDb } from "./db";
+import { dbOne, dbRun } from "./db";
 
 export const SESSION_COOKIE = "rabaz_session";
 const SESSION_SECRET =
@@ -110,11 +110,10 @@ function rowToUser(row: Record<string, unknown>): UserAccount {
   };
 }
 
-export function ensureDemoUser(): UserAccount {
-  const db = getDb();
-  const existing = db
-    .prepare("SELECT * FROM users WHERE id = ?")
-    .get("usr_demo") as Record<string, unknown> | undefined;
+export async function ensureDemoUser(): Promise<UserAccount> {
+  const existing = await dbOne("SELECT * FROM rabaz_users WHERE id = $1", [
+    "usr_demo",
+  ]);
   if (existing) return rowToUser(existing);
 
   const adminAddr =
@@ -123,10 +122,11 @@ export function ensureDemoUser(): UserAccount {
   const adminSec = process.env.RABAZ_ADMIN_SECRET || "";
   const now = Math.floor(Date.now() / 1000);
 
-  db.prepare(
-    `INSERT INTO users (id, full_name, email, stellar_address, stellar_secret, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  ).run("usr_demo", "Demo Account", "demo@rabaz.xyz", adminAddr, adminSec, now);
+  await dbRun(
+    `INSERT INTO rabaz_users (id, full_name, email, stellar_address, stellar_secret, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING`,
+    ["usr_demo", "Demo Account", "demo@rabaz.xyz", adminAddr, adminSec, now]
+  );
 
   return {
     id: "usr_demo",
@@ -145,27 +145,21 @@ export async function getCurrentUserAccount(): Promise<UserAccount | null> {
   const sealed = unsealSession(token);
   if (!sealed) return null;
 
-  // Ensure user also exists in this instance's SQLite DB if available
   try {
-    const db = getDb();
-    const existing = db
-      .prepare("SELECT id FROM users WHERE id = ?")
-      .get(sealed.id);
-    if (!existing) {
-      db.prepare(
-        `INSERT OR IGNORE INTO users (id, full_name, email, stellar_address, stellar_secret, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      ).run(
+    await dbRun(
+      `INSERT INTO rabaz_users (id, full_name, email, stellar_address, stellar_secret, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING`,
+      [
         sealed.id,
         sealed.fullName,
         sealed.email,
         sealed.stellarAddress,
         sealed.stellarSecret,
-        sealed.createdAt
-      );
-    }
+        sealed.createdAt,
+      ]
+    );
   } catch {
-    // stateless cookie remains authoritative even if /tmp is unavailable
+    // stateless cookie remains authoritative
   }
 
   return sealed;
@@ -176,11 +170,6 @@ export async function getCurrentUser(): Promise<PublicUser | null> {
   return acc ? toPublicUser(acc) : null;
 }
 
-/**
- * Returns the active Stellar Testnet signer:
- * - Signed-in user's own real Friendbot-funded Stellar Testnet wallet
- * - Or the default funded rabaz-admin Testnet wallet for unauthenticated visitors
- */
 export async function getActiveSigner(): Promise<{
   address: string;
   secret: string;
@@ -219,11 +208,6 @@ export async function clearSessionCookie(): Promise<void> {
   cookieStore.delete(SESSION_COOKIE);
 }
 
-/**
- * Real 1-step email onboarding:
- * - Returning user -> signs straight into their persistent SQLite account + Stellar wallet
- * - New user -> generates a REAL Stellar Testnet Keypair.random() & funds it LIVE via Friendbot!
- */
 export async function continueWithEmail(emailRaw: string): Promise<{
   ok: boolean;
   user?: UserAccount;
@@ -236,15 +220,13 @@ export async function continueWithEmail(emailRaw: string): Promise<{
     return { ok: false, error: "Please enter a valid email address." };
   }
 
-  const db = getDb();
-  const existing = db
-    .prepare("SELECT * FROM users WHERE email = ?")
-    .get(email) as Record<string, unknown> | undefined;
+  const existing = await dbOne("SELECT * FROM rabaz_users WHERE email = $1", [
+    email,
+  ]);
   if (existing) {
     return { ok: true, user: rowToUser(existing), isNew: false, funded: true };
   }
 
-  // Generate a brand-new real Stellar Testnet keypair and fund it live via Friendbot!
   const kp = Keypair.random();
   const stellarAddress = kp.publicKey();
   const stellarSecret = kp.secret();
@@ -267,10 +249,11 @@ export async function continueWithEmail(emailRaw: string): Promise<{
     : "Rabaz User";
   const now = Math.floor(Date.now() / 1000);
 
-  db.prepare(
-    `INSERT INTO users (id, full_name, email, stellar_address, stellar_secret, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  ).run(id, fullName, email, stellarAddress, stellarSecret, now);
+  await dbRun(
+    `INSERT INTO rabaz_users (id, full_name, email, stellar_address, stellar_secret, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [id, fullName, email, stellarAddress, stellarSecret, now]
+  );
 
   return {
     ok: true,

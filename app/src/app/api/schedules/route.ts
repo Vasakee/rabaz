@@ -7,7 +7,7 @@ import {
   NIGERIAN_BANKS,
   resolveNigerianAccount,
 } from "@/lib/banks";
-import { getDb } from "@/lib/db";
+import { dbAll, dbOne, dbRun } from "@/lib/db";
 import { getLiveRates, usdToStroopsLive } from "@/lib/rates";
 import {
   executeSplitOnChain,
@@ -51,17 +51,18 @@ function rowToSchedule(r: Record<string, unknown>): ScheduledPayment {
 
 export async function GET() {
   const signer = await getActiveSigner();
-  const db = getDb();
   const now = Math.floor(Date.now() / 1000);
 
-  db.prepare(
-    `UPDATE schedules SET status = 'awaiting_approval'
-     WHERE user_id = ? AND active = 1 AND status = 'scheduled' AND next_run_at <= ?`
-  ).run(signer.userId, now);
+  await dbRun(
+    `UPDATE rabaz_schedules SET status = 'awaiting_approval'
+     WHERE user_id = $1 AND active = $2 AND status = 'scheduled' AND next_run_at <= $3`,
+    [signer.userId, true, now]
+  );
 
-  const rows = db
-    .prepare("SELECT * FROM schedules WHERE user_id = ? ORDER BY next_run_at ASC")
-    .all(signer.userId) as Array<Record<string, unknown>>;
+  const rows = await dbAll(
+    "SELECT * FROM rabaz_schedules WHERE user_id = $1 ORDER BY next_run_at ASC",
+    [signer.userId]
+  );
 
   return NextResponse.json({
     schedules: rows.map(rowToSchedule),
@@ -131,39 +132,41 @@ export async function POST(req: Request) {
       ? Math.floor(body.scheduledAt)
       : now + (cadenceSeconds(cadence) || 15);
 
-  const db = getDb();
-  const countRow = db.prepare("SELECT COUNT(*) as c FROM schedules").get() as { c: number };
-  const id = `SCH-${101 + Number(countRow.c)}`;
+  const countRow = await dbOne("SELECT COUNT(*) as c FROM rabaz_schedules");
+  const id = `SCH-${101 + Number(countRow?.c || 0)}`;
   const title =
     (body.title || "").trim() ||
     (body.destinationType === "bank"
       ? `Scheduled ${bankName} transfer`
       : "Scheduled Stellar transfer");
 
-  db.prepare(
-    `INSERT INTO schedules (id, user_id, title, destination_type, bank_code, bank_name, account_number, account_name, wallet_address, amount_usd, amount_ngn, cadence, next_run_at, run_count, require_approval, status, active)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'scheduled', 1)`
-  ).run(
-    id,
-    signer.userId,
-    title,
-    body.destinationType,
-    body.bankCode ?? null,
-    bankName ?? null,
-    body.accountNumber?.replace(/\D/g, "") ?? null,
-    accountName ?? null,
-    body.walletAddress?.trim() ?? null,
-    amountUsd,
-    amountNgn,
-    cadence,
-    nextRunAt,
-    requireApproval ? 1 : 0
+  await dbRun(
+    `INSERT INTO rabaz_schedules (id, user_id, title, destination_type, bank_code, bank_name, account_number, account_name, wallet_address, amount_usd, amount_ngn, cadence, next_run_at, run_count, require_approval, status, active)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 0, $14, 'scheduled', $15)`,
+    [
+      id,
+      signer.userId,
+      title,
+      body.destinationType,
+      body.bankCode ?? null,
+      bankName ?? null,
+      body.accountNumber?.replace(/\D/g, "") ?? null,
+      accountName ?? null,
+      body.walletAddress?.trim() ?? null,
+      amountUsd,
+      amountNgn,
+      cadence,
+      nextRunAt,
+      requireApproval,
+      true,
+    ]
   );
 
-  const row = db
-    .prepare("SELECT * FROM schedules WHERE id = ?")
-    .get(id) as Record<string, unknown>;
-  return NextResponse.json({ ok: true, schedule: rowToSchedule(row) });
+  const row = await dbOne("SELECT * FROM rabaz_schedules WHERE id = $1", [id]);
+  return NextResponse.json({
+    ok: true,
+    schedule: row ? rowToSchedule(row) : null,
+  });
 }
 
 export async function PATCH(req: Request) {
@@ -173,10 +176,10 @@ export async function PATCH(req: Request) {
     action: "toggle" | "execute" | "approve" | "decline" | "trigger_now";
   };
 
-  const db = getDb();
-  const row = db
-    .prepare("SELECT * FROM schedules WHERE id = ? AND user_id = ?")
-    .get(body.id, signer.userId) as Record<string, unknown> | undefined;
+  const row = await dbOne(
+    "SELECT * FROM rabaz_schedules WHERE id = $1 AND user_id = $2",
+    [body.id, signer.userId]
+  );
   if (!row) {
     return NextResponse.json({ error: "Schedule not found." }, { status: 404 });
   }
@@ -184,33 +187,39 @@ export async function PATCH(req: Request) {
   const now = Math.floor(Date.now() / 1000);
 
   if (body.action === "toggle") {
-    const nextActive = sched.active ? 0 : 1;
+    const nextActive = !sched.active;
     const nextStatus = nextActive ? "scheduled" : "paused";
-    db.prepare("UPDATE schedules SET active = ?, status = ? WHERE id = ?").run(
-      nextActive,
-      nextStatus,
-      sched.id
+    await dbRun(
+      "UPDATE rabaz_schedules SET active = $1, status = $2 WHERE id = $3",
+      [nextActive, nextStatus, sched.id]
     );
     return NextResponse.json({
       ok: true,
-      schedule: { ...sched, active: Boolean(nextActive), status: nextStatus },
+      schedule: { ...sched, active: nextActive, status: nextStatus },
     });
   }
 
   if (body.action === "trigger_now") {
-    db.prepare(
-      "UPDATE schedules SET next_run_at = ?, status = 'awaiting_approval', active = 1 WHERE id = ?"
-    ).run(now, sched.id);
+    await dbRun(
+      "UPDATE rabaz_schedules SET next_run_at = $1, status = 'awaiting_approval', active = $2 WHERE id = $3",
+      [now, true, sched.id]
+    );
     return NextResponse.json({
       ok: true,
-      schedule: { ...sched, nextRunAt: now, status: "awaiting_approval", active: true },
+      schedule: {
+        ...sched,
+        nextRunAt: now,
+        status: "awaiting_approval",
+        active: true,
+      },
     });
   }
 
   if (body.action === "decline") {
     if (sched.cadence === "once") {
-      db.prepare("UPDATE schedules SET status = 'declined', active = 0 WHERE id = ?").run(
-        sched.id
+      await dbRun(
+        "UPDATE rabaz_schedules SET status = 'declined', active = $1 WHERE id = $2",
+        [false, sched.id]
       );
       return NextResponse.json({
         ok: true,
@@ -218,9 +227,9 @@ export async function PATCH(req: Request) {
       });
     }
     const next = now + cadenceSeconds(sched.cadence);
-    db.prepare("UPDATE schedules SET next_run_at = ?, status = 'scheduled' WHERE id = ?").run(
-      next,
-      sched.id
+    await dbRun(
+      "UPDATE rabaz_schedules SET next_run_at = $1, status = 'scheduled' WHERE id = $2",
+      [next, sched.id]
     );
     return NextResponse.json({
       ok: true,
@@ -228,7 +237,6 @@ export async function PATCH(req: Request) {
     });
   }
 
-  // Approve & Execute live on Stellar Testnet
   if (!isOnChainConfigured()) {
     return NextResponse.json(
       { error: "RABAZ_CONTRACT_ID is not configured." },
@@ -286,18 +294,21 @@ export async function PATCH(req: Request) {
 
   const explorerUrl = res.txHash ? explorerTxUrl(res.txHash) : undefined;
   const nextStatus = sched.cadence === "once" ? "completed" : "scheduled";
-  const nextActive = sched.cadence === "once" ? 0 : 1;
+  const nextActive = sched.cadence !== "once";
   const nextRunAt =
-    sched.cadence === "once" ? sched.nextRunAt : now + cadenceSeconds(sched.cadence);
+    sched.cadence === "once"
+      ? sched.nextRunAt
+      : now + cadenceSeconds(sched.cadence);
 
-  db.prepare(
-    `UPDATE schedules
-     SET last_run_at = ?, run_count = run_count + 1, last_explorer_url = ?, status = ?, active = ?, next_run_at = ?
-     WHERE id = ?`
-  ).run(now, explorerUrl ?? null, nextStatus, nextActive, nextRunAt, sched.id);
+  await dbRun(
+    `UPDATE rabaz_schedules
+     SET last_run_at = $1, run_count = run_count + 1, last_explorer_url = $2, status = $3, active = $4, next_run_at = $5
+     WHERE id = $6`,
+    [now, explorerUrl ?? null, nextStatus, nextActive, nextRunAt, sched.id]
+  );
 
   const receipt = {
-    id: nextReceiptId(),
+    id: await nextReceiptId(),
     onChainId: res.onChainId,
     kind: "split" as const,
     title: `Agent Scheduled (${sched.cadence}): ${sched.title}`,
@@ -321,14 +332,14 @@ export async function PATCH(req: Request) {
     explorerUrl,
     mppVoucherSig: nipRef,
   };
-  saveReceipt(receipt);
+  await saveReceipt(receipt);
 
-  const updated = db
-    .prepare("SELECT * FROM schedules WHERE id = ?")
-    .get(sched.id) as Record<string, unknown>;
+  const updated = await dbOne("SELECT * FROM rabaz_schedules WHERE id = $1", [
+    sched.id,
+  ]);
   return NextResponse.json({
     ok: true,
-    schedule: rowToSchedule(updated),
+    schedule: updated ? rowToSchedule(updated) : sched,
     receipt,
   });
 }
@@ -337,8 +348,9 @@ export async function DELETE(req: Request) {
   const signer = await getActiveSigner();
   const { searchParams } = new URL(req.url);
   const id = searchParams.get("id");
-  getDb()
-    .prepare("DELETE FROM schedules WHERE id = ? AND user_id = ?")
-    .run(id, signer.userId);
+  await dbRun(
+    "DELETE FROM rabaz_schedules WHERE id = $1 AND user_id = $2",
+    [id, signer.userId]
+  );
   return NextResponse.json({ ok: true });
 }

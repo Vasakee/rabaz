@@ -40,7 +40,7 @@ flowchart LR
 ### Protocol 30 Soroban Contract (`contracts/rabaz-core`)
 * **SDK / Toolchain:** `soroban-sdk 30.0.0`, `stellar-cli 30.0.1`, `wasm32v1-none` (`16,983 bytes` optimized)
 * **Exported Functions (12):** `initialize`, `execute_split_payment`, `create_escrow`, `release_escrow`, `refund_escrow`, `set_agent_policy`, `set_agent_frozen`, `agent_pay`, `get_escrow`, `get_agent_policy`, `get_receipt`, `get_stats`.
-* **Unit Tests (`4/4` passing):** Real `StellarAssetClient` token balance verification across atomic splits, escrow create/release with split, deadline refund, and SpendGuard + kill-switch enforcement.
+* **Unit Tests (`10/10` passing):** Real `StellarAssetClient` token balance verification across atomic splits, rounding remainder distribution, invalid split/amount rejections, double-initialization guard, escrow create/release/double-release, deadline refund, and SpendGuard + unauthorized overwrite + kill-switch enforcement.
 
 ---
 
