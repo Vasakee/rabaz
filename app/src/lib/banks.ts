@@ -174,25 +174,37 @@ export async function dispatchNigerianBankPayout(params: {
 
   const amountKobo = Math.round(params.amountNgn * 100);
   try {
-    const recRes = await fetch("https://api.paystack.co/transferrecipient", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${paystackKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        type: "nuban",
-        name: params.accountName,
-        account_number: params.accountNumber,
-        bank_code: params.bankCode,
-        currency: "NGN",
-      }),
-    });
-    const recJson = (await recRes.json()) as {
-      status?: boolean;
-      message?: string;
-      data?: { recipient_code?: string };
+    const createRecipient = async (code: string) => {
+      const recRes = await fetch("https://api.paystack.co/transferrecipient", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${paystackKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          type: "nuban",
+          name: params.accountName,
+          account_number: params.accountNumber,
+          bank_code: code,
+          currency: "NGN",
+        }),
+      });
+      return (await recRes.json()) as {
+        status?: boolean;
+        message?: string;
+        data?: { recipient_code?: string };
+      };
     };
+
+    let recJson = await createRecipient(params.bankCode);
+    if (
+      !recJson.status &&
+      paystackKey.startsWith("sk_test_") &&
+      params.bankCode !== "001"
+    ) {
+      recJson = await createRecipient("001");
+    }
+
     if (!recJson.status || !recJson.data?.recipient_code) {
       return {
         ok: false,
