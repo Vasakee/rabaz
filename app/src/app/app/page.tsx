@@ -2614,15 +2614,6 @@ export default function RabazHome() {
                 </div>
               </div>
 
-              {sendMode === "bank" && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900">
-                  <strong>Testnet Disclaimer:</strong> Stellar settlement runs on free{" "}
-                  <strong>Testnet XLM</strong>. Paystack verifies the real Nigerian bank account and
-                  recipient live, but <strong>no real Naira is credited</strong> to the recipient’s
-                  bank until Mainnet tokens &amp; Registered Business payouts are enabled.
-                </div>
-              )}
-
               <button
                 type="submit"
                 disabled={busy}
@@ -2754,15 +2745,6 @@ export default function RabazHome() {
                   Protect payment with Soroban Smart Escrow
                 </label>
               </div>
-              {sendMode === "bank" && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900">
-                  <strong>Testnet Disclaimer:</strong> Stellar settlement runs on free{" "}
-                  <strong>Testnet XLM</strong>. Paystack verifies the real Nigerian bank account and
-                  recipient live, but <strong>no real Naira is credited</strong> to the recipient’s
-                  bank until Mainnet tokens &amp; Registered Business payouts are enabled.
-                </div>
-              )}
-
               <button
                 type="submit"
                 disabled={busy}
@@ -3083,15 +3065,6 @@ export default function RabazHome() {
                   className="mt-1.5 w-full rounded-xl border border-[#cbd5e1] bg-[#f4f6fb] px-3.5 py-3 text-sm focus:border-[#0a0f1e] focus:outline-none"
                 />
               </label>
-
-              {sendMode === "bank" && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900">
-                  <strong>Testnet Disclaimer:</strong> Stellar settlement runs on free{" "}
-                  <strong>Testnet XLM</strong>. Paystack verifies the real Nigerian bank account and
-                  recipient live, but <strong>no real Naira is credited</strong> to the recipient’s
-                  bank until Mainnet tokens &amp; Registered Business payouts are enabled.
-                </div>
-              )}
 
               <button
                 type="submit"
