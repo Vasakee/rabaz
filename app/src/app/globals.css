@@ -82,7 +82,11 @@ html[data-theme="dark"] .border-\[\#cbd5e1\] {
 }
 
 html[data-theme="dark"] .text-\[\#0f172a\],
-html[data-theme="dark"] .text-\[\#0a0f1e\] {
+html[data-theme="dark"] .text-\[\#0a0f1e\],
+html[data-theme="dark"] .text-neutral-800,
+html[data-theme="dark"] .text-neutral-900,
+html[data-theme="dark"] .text-slate-800,
+html[data-theme="dark"] .text-slate-900 {
   color: #fafafa !important;
 }
 

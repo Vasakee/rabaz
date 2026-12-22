@@ -247,7 +247,7 @@ export function MilestoneContractsPanel({
           )}
 
           {/* Currency + Total */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <label className="block">
               <span className="font-medium text-neutral-700">Currency</span>
               <select
@@ -259,7 +259,7 @@ export function MilestoneContractsPanel({
                 <option value="NGN">NGN (₦)</option>
               </select>
             </label>
-            <label className="col-span-2 block">
+            <label className="block sm:col-span-2">
               <span className="font-medium text-neutral-700">
                 Total Contract Value ({currency})
               </span>
@@ -279,59 +279,73 @@ export function MilestoneContractsPanel({
           </p>
 
           {/* Milestones Builder */}
-          <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between">
+          <div className="space-y-2.5 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold text-neutral-700">
                 Milestones ({milestones.length})
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                   pctValid
                     ? "bg-emerald-50 text-emerald-700"
-                    : "bg-red-50 text-red-700"
+                    : "bg-rose-50 text-rose-700"
                 }`}
               >
                 Total: {totalPct}% {pctValid ? "✓" : "(must equal 100%)"}
               </span>
             </div>
 
-            {milestones.map((m, idx) => (
-              <div
-                key={idx}
-                className="flex flex-wrap items-center gap-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2 sm:flex-nowrap"
-              >
-                <input
-                  value={m.title}
-                  onChange={(e) => updateMilestone(idx, { title: e.target.value })}
-                  placeholder={`Milestone ${idx + 1}`}
-                  className="min-w-[160px] flex-1 rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs"
-                />
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    step="0.5"
-                    value={m.pct}
-                    onChange={(e) =>
-                      updateMilestone(idx, { pct: Number(e.target.value) })
-                    }
-                    className="w-16 rounded-lg border border-[#cbd5e1] bg-white px-2 py-1.5 text-right text-xs font-semibold tabular-nums"
-                  />
-                  <span className="text-xs font-semibold text-neutral-500">%</span>
+            {milestones.map((m, idx) => {
+              const stageUsd = (totalUsdPreview * (Number(m.pct) || 0)) / 100;
+              const stageNgn = Math.round((totalNgnPreview * (Number(m.pct) || 0)) / 100);
+              return (
+                <div
+                  key={idx}
+                  className="space-y-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-2.5"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-[#e2e8f0] bg-white text-[11px] font-bold text-neutral-600">
+                      {idx + 1}
+                    </span>
+                    <input
+                      value={m.title}
+                      onChange={(e) => updateMilestone(idx, { title: e.target.value })}
+                      placeholder={`Milestone ${idx + 1}`}
+                      className="min-w-0 flex-1 rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-sm sm:text-xs"
+                    />
+                    {milestones.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeMilestone(idx)}
+                        aria-label="Remove milestone"
+                        className="shrink-0 rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pl-8">
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={1}
+                        max={100}
+                        step="0.5"
+                        value={m.pct}
+                        onChange={(e) =>
+                          updateMilestone(idx, { pct: Number(e.target.value) })
+                        }
+                        className="w-20 rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1 text-right text-sm font-semibold tabular-nums sm:w-16 sm:text-xs"
+                      />
+                      <span className="text-xs font-semibold text-neutral-500">%</span>
+                    </div>
+                    <span className="text-[11px] text-neutral-500 tabular-nums">
+                      ${stageUsd.toFixed(2)} · ₦{stageNgn.toLocaleString()}
+                    </span>
+                  </div>
                 </div>
-                {milestones.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeMilestone(idx)}
-                    aria-label="Remove milestone"
-                    className="rounded-lg p-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            ))}
+              );
+            })}
 
             {milestones.length < 10 && (
               <button
@@ -364,26 +378,26 @@ export function MilestoneContractsPanel({
 
       {/* Right: Active Milestone Contracts */}
       <div className="space-y-4 lg:col-span-7">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
             <h2 className="text-lg font-bold">Active Milestone Contracts</h2>
             <p className="text-xs text-neutral-500">
               Approve met milestones to release their exact %, or mark unmet milestones to refund immediately.
             </p>
           </div>
-          <span className="rounded-full border border-[#e2e8f0] bg-white px-3 py-1 text-xs font-semibold text-neutral-600">
+          <span className="shrink-0 rounded-full border border-[#e2e8f0] bg-white px-3 py-1 text-xs font-semibold text-neutral-600">
             {contracts.length} contract{contracts.length === 1 ? "" : "s"}
           </span>
         </div>
 
         {contracts.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-[#cbd5e1] bg-white p-8 text-center">
+          <div className="rounded-2xl border border-dashed border-[#cbd5e1] bg-white p-6 text-center sm:p-8">
             <Lock className="mx-auto h-7 w-7 text-neutral-400" />
             <p className="mt-2 text-sm font-semibold text-neutral-700">
               No milestone contracts yet
             </p>
             <p className="mt-1 text-xs text-neutral-500">
-              Offer a contract on the left to lock funds in Soroban escrow and pay per completed milestone.
+              Create a contract to lock funds in Soroban escrow and pay per completed milestone.
             </p>
           </div>
         ) : (
@@ -399,12 +413,12 @@ export function MilestoneContractsPanel({
             return (
               <div
                 key={c.id}
-                className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-5"
+                className="space-y-4 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-5"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-base font-bold">{c.title}</h3>
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-bold leading-snug">{c.title}</h3>
                       {c.onChainId ? (
                         <span className="rounded-full bg-[#f4f6fb] px-2 py-0.5 font-mono text-[10px] font-semibold text-neutral-600">
                           On-Chain #{c.onChainId}
@@ -422,19 +436,21 @@ export function MilestoneContractsPanel({
                     </p>
                   </div>
 
-                  <div className="text-right">
-                    <p className="text-base font-bold tabular-nums">
-                      ${c.totalUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </p>
-                    <p className="text-[11px] text-neutral-500 tabular-nums">
-                      ≈ ₦{c.totalNgn.toLocaleString()}
-                    </p>
+                  <div className="flex items-baseline justify-between border-t border-[#e2e8f0] pt-2 sm:block sm:border-t-0 sm:pt-0 sm:text-right">
+                    <div>
+                      <p className="text-base font-bold tabular-nums">
+                        ${c.totalUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                      <p className="text-[11px] text-neutral-500 tabular-nums">
+                        ≈ ₦{c.totalNgn.toLocaleString()}
+                      </p>
+                    </div>
                     {c.explorerUrl && (
                       <a
                         href={c.explorerUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline sm:mt-0.5"
                       >
                         Lock Tx <ExternalLink className="h-3 w-3" />
                       </a>
@@ -477,24 +493,24 @@ export function MilestoneContractsPanel({
                     return (
                       <div
                         key={m.index}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] px-4 py-3"
+                        className="flex flex-col gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="rounded-md bg-white px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-neutral-700 border border-[#e2e8f0]">
+                          <div className="flex items-start gap-2">
+                            <span className="mt-0.5 shrink-0 rounded-md border border-[#e2e8f0] bg-white px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-neutral-700">
                               {m.pct}%
                             </span>
-                            <p className="truncate text-sm font-semibold">
+                            <p className="text-sm font-semibold leading-snug">
                               {m.title}
                             </p>
                           </div>
-                          <p className="mt-0.5 text-xs text-neutral-500 tabular-nums">
+                          <p className="mt-1 pl-9 text-xs text-neutral-500 tabular-nums sm:pl-0">
                             ${m.amountUsd.toFixed(2)} USD · ₦{m.amountNgn.toLocaleString()}
                           </p>
                         </div>
 
                         {m.status === "pending" ? (
-                          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
                             <button
                               type="button"
                               disabled={busyKey !== null}

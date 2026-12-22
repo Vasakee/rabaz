@@ -172,7 +172,7 @@ export default function LandingPage() {
       </section>
 
       {/* SECTION 1: CORE CAPABILITIES — STRICT MONOCHROME + ONE ACCENT */}
-      <section id="features" className="mx-auto max-w-6xl px-6 py-24">
+      <section id="features" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
         <div className="max-w-2xl">
           <div className="text-xs font-semibold uppercase tracking-widest text-[#047857]">
             Everyday Wallet
@@ -185,7 +185,7 @@ export default function LandingPage() {
         <div className="mt-12 grid gap-5 md:grid-cols-6">
           <Link
             href="/app?tab=voice"
-            className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-7 transition hover:border-[#0f172a] md:col-span-3"
+            className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 transition hover:border-[#0f172a] md:col-span-3"
           >
             <div>
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-[#0f172a]">
@@ -204,7 +204,7 @@ export default function LandingPage() {
 
           <Link
             href="/app?tab=send"
-            className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-7 transition hover:border-[#0f172a] md:col-span-3"
+            className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 transition hover:border-[#0f172a] md:col-span-3"
           >
             <div>
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-[#0f172a]">
@@ -298,7 +298,7 @@ export default function LandingPage() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="rounded-2xl border border-slate-200 bg-white p-7">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
               <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div>
                   <div className="font-mono text-xs font-semibold text-slate-500">
@@ -387,7 +387,7 @@ export default function LandingPage() {
       </section>
 
       {/* SECTION 4: VERIFIABLE ON-CHAIN RECORDS */}
-      <section id="onchain" className="mx-auto max-w-6xl px-6 py-24">
+      <section id="onchain" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="text-xs font-semibold uppercase tracking-widest text-[#047857]">

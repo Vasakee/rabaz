@@ -1715,7 +1715,7 @@ export default function RabazHome() {
             <section className="grid gap-4 md:grid-cols-3">
               <button
                 onClick={() => setTab("escrow")}
-                className="group rounded-3xl border border-[#e2e8f0] bg-white p-6 text-left transition hover:border-[#0a0f1e]"
+                className="group rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden text-left transition hover:border-[#0a0f1e]"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
                   <Lock className="h-5 w-5" />
@@ -1731,7 +1731,7 @@ export default function RabazHome() {
 
               <button
                 onClick={() => setTab("invoices")}
-                className="group rounded-3xl border border-[#e2e8f0] bg-white p-6 text-left transition hover:border-[#0a0f1e]"
+                className="group rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden text-left transition hover:border-[#0a0f1e]"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
                   <FileText className="h-5 w-5" />
@@ -1747,7 +1747,7 @@ export default function RabazHome() {
 
               <button
                 onClick={() => setTab("agents")}
-                className="group rounded-3xl border border-[#e2e8f0] bg-white p-6 text-left transition hover:border-[#0a0f1e]"
+                className="group rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden text-left transition hover:border-[#0a0f1e]"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-neutral-100 text-[#0a0f1e]">
                   <ShieldCheck className="h-5 w-5" />
@@ -1769,7 +1769,7 @@ export default function RabazHome() {
           <div className="grid gap-6 lg:grid-cols-12">
             <form
               onSubmit={handleFintechSend}
-              className="space-y-5 rounded-3xl border border-[#e2e8f0] bg-white p-6 lg:col-span-7"
+              className="space-y-5 rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden lg:col-span-7"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -2054,7 +2054,7 @@ export default function RabazHome() {
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-6">
               {/* Stellar Wallet Receive Card */}
-              <div className="rounded-3xl border border-[#e2e8f0] bg-white p-6">
+              <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-lg font-bold">Receive on Stellar</h2>
@@ -2102,7 +2102,7 @@ export default function RabazHome() {
               </div>
 
               {/* Real Testnet Faucet / Wallet Info Card */}
-              <div className="rounded-3xl border border-[#e2e8f0] bg-white p-6">
+              <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden">
                 <h2 className="text-lg font-bold">Need Testnet XLM?</h2>
                 <p className="mt-1 text-xs leading-relaxed text-neutral-500">
                   Every new email sign-up automatically generates a unique Stellar Testnet wallet
@@ -2131,7 +2131,7 @@ export default function RabazHome() {
 
             {/* Right: Shareable Payment Request Link + Live Incoming Activity */}
             <div className="space-y-5 lg:col-span-6">
-              <div className="rounded-3xl border border-[#e2e8f0] bg-white p-6">
+              <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden">
                 <h2 className="text-lg font-bold">Request a Payment</h2>
                 <p className="text-xs text-neutral-500">
                   Generate a real shareable link—anyone who opens it lands on Send Money pre-filled
@@ -2186,7 +2186,7 @@ export default function RabazHome() {
               </div>
 
               {/* Live On-Chain Incoming Feed from Stellar Horizon Testnet */}
-              <div className="rounded-3xl border border-[#e2e8f0] bg-white p-6">
+              <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden">
                 <h2 className="text-base font-bold">Recent On-Chain Deposits (Horizon Testnet)</h2>
                 {!receiveData?.incoming.length ? (
                   <p className="mt-2 text-xs text-neutral-500">
@@ -2235,7 +2235,7 @@ export default function RabazHome() {
           <div className="grid gap-6 lg:grid-cols-12">
             <form
               onSubmit={handleCreateSchedule}
-              className="space-y-4 rounded-3xl border border-[#e2e8f0] bg-white p-6 lg:col-span-5"
+              className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden lg:col-span-5"
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold">Schedule a Payment</h2>
@@ -2416,7 +2416,7 @@ export default function RabazHome() {
               </div>
             </form>
 
-            <div className="space-y-4 rounded-3xl border border-[#e2e8f0] bg-white p-6 lg:col-span-7">
+            <div className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden lg:col-span-7">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold">Your Scheduled Payments</h2>
                 <span className="rounded-full bg-[#eef2f9] px-3 py-1 text-xs font-semibold text-neutral-600">
@@ -2533,22 +2533,22 @@ export default function RabazHome() {
         {/* TAB 2: SPLIT & ESCROW */}
         {tab === "escrow" && (
           <div className="space-y-5">
-            <div className="inline-flex rounded-2xl border border-[#e2e8f0] bg-white p-1">
+            <div className="grid w-full grid-cols-2 rounded-2xl border border-[#e2e8f0] bg-white p-1 sm:inline-flex sm:w-auto">
               <button
                 type="button"
                 onClick={() => setEscrowSubTab("milestones")}
-                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                className={`rounded-xl px-3 py-2 text-xs font-semibold transition sm:px-4 ${
                   escrowSubTab === "milestones"
                     ? "bg-emerald-700 text-white"
                     : "text-neutral-600 hover:text-neutral-900"
                 }`}
               >
-                Milestone Contracts ({state?.milestoneContracts?.length || 0})
+                Milestones ({state?.milestoneContracts?.length || 0})
               </button>
               <button
                 type="button"
                 onClick={() => setEscrowSubTab("single")}
-                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                className={`rounded-xl px-3 py-2 text-xs font-semibold transition sm:px-4 ${
                   escrowSubTab === "single"
                     ? "bg-emerald-700 text-white"
                     : "text-neutral-600 hover:text-neutral-900"
@@ -2576,7 +2576,7 @@ export default function RabazHome() {
               <div className="grid gap-6 lg:grid-cols-12">
             <form
               onSubmit={handleCreateEscrow}
-              className="space-y-4 rounded-3xl border border-[#e2e8f0] bg-white p-6 lg:col-span-5"
+              className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden lg:col-span-5"
             >
               <h2 className="text-lg font-bold">Lock a Smart Escrow</h2>
               <p className="text-xs text-neutral-500">
@@ -2661,7 +2661,7 @@ export default function RabazHome() {
               </button>
             </form>
 
-            <div className="space-y-4 rounded-3xl border border-[#e2e8f0] bg-white p-6 lg:col-span-7">
+            <div className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden lg:col-span-7">
               <h2 className="text-lg font-bold">Active & Settled Escrow Vaults</h2>
               {!state?.escrows.length ? (
                 <div className="rounded-2xl border border-dashed border-[#cbd5e1] p-8 text-center text-xs text-neutral-500">
@@ -2739,7 +2739,7 @@ export default function RabazHome() {
           <div className="grid gap-6 lg:grid-cols-12">
             <form
               onSubmit={handleCreateInvoice}
-              className="space-y-4 rounded-3xl border border-[#e2e8f0] bg-white p-6 lg:col-span-5"
+              className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden lg:col-span-5"
             >
               <h2 className="text-lg font-bold">Create Auto-Split Invoice</h2>
               <div className="space-y-3 text-xs">
@@ -2793,7 +2793,7 @@ export default function RabazHome() {
               </button>
             </form>
 
-            <div className="space-y-4 rounded-3xl border border-[#e2e8f0] bg-white p-6 lg:col-span-7">
+            <div className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden lg:col-span-7">
               <h2 className="text-lg font-bold">Live Checkout Invoices</h2>
               <div className="space-y-3">
                 {state?.invoices.map((inv) => (
@@ -2864,7 +2864,7 @@ export default function RabazHome() {
 
         {/* TAB 5: PUBLIC PROOF OF PAYMENT RECEIPTS */}
         {tab === "receipts" && (
-          <div className="space-y-4 rounded-3xl border border-[#e2e8f0] bg-white p-6">
+          <div className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-xl font-bold">Don’t take our word. Follow the receipt.</h2>
@@ -2953,7 +2953,7 @@ export default function RabazHome() {
       {/* SIGN UP / SIGN IN MODAL (EMAIL-ONLY, 1-STEP) */}
       {authModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-3xl border border-[#e2e8f0] bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-sm rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xl font-bold tracking-tight text-[#0a0f1e]">
