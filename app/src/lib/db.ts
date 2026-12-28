@@ -223,14 +223,42 @@ function toSqliteParams(params: unknown[]): SQLInputValue[] {
   });
 }
 
+async function runNeonWithRetry(
+  pgSql: string,
+  params: unknown[]
+): Promise<Array<Record<string, unknown>>> {
+  const sql = getNeonClient();
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const rows = await sql.query(pgSql, params);
+      return rows as Array<Record<string, unknown>>;
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const transient =
+        msg.includes("fetch failed") ||
+        msg.includes("UND_ERR") ||
+        msg.includes("timeout") ||
+        msg.includes("closed");
+      if (!transient || attempt === 1) break;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+  throw lastErr;
+}
+
 export async function dbAll(
   pgSql: string,
   params: unknown[] = []
 ): Promise<Array<Record<string, unknown>>> {
   if (isPostgresEnabled()) {
-    const sql = getNeonClient();
-    const rows = await sql.query(pgSql, params);
-    return rows as Array<Record<string, unknown>>;
+    try {
+      return await runNeonWithRetry(pgSql, params);
+    } catch (err) {
+      if (process.env.VERCEL) throw err;
+      // Offline / restrictive local network fallback to built-in SQLite
+    }
   }
   const db = getSqliteDb();
   return db
@@ -251,9 +279,13 @@ export async function dbRun(
   params: unknown[] = []
 ): Promise<void> {
   if (isPostgresEnabled()) {
-    const sql = getNeonClient();
-    await sql.query(pgSql, params);
-    return;
+    try {
+      await runNeonWithRetry(pgSql, params);
+      return;
+    } catch (err) {
+      if (process.env.VERCEL) throw err;
+      // Offline / restrictive local network fallback to built-in SQLite
+    }
   }
   const db = getSqliteDb();
   db.prepare(toSqliteSql(pgSql)).run(...toSqliteParams(params));
