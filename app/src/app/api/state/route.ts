@@ -12,6 +12,8 @@ import {
   getPersistedAgentPolicy,
   getStore,
   listAgentApprovals,
+  listAgentLogs,
+  listAgentRules,
   listEscrows,
   listInvoices,
   listMilestoneContracts,
@@ -33,6 +35,8 @@ export async function GET() {
     receipts,
     agentPolicy,
     agentApprovals,
+    agentRules,
+    agentLogs,
   ] = await Promise.all([
     fetchTestnetXlmBalance(signer.address),
     listEscrows(),
@@ -41,6 +45,8 @@ export async function GET() {
     listReceipts(),
     getPersistedAgentPolicy(liveRates.xlmUsd),
     listAgentApprovals(),
+    listAgentRules(),
+    listAgentLogs(),
   ]);
 
   return NextResponse.json({
@@ -54,6 +60,9 @@ export async function GET() {
     paystackLive: isPaystackConfigured(),
     rates: {
       ngnPerUsd: liveRates.ngnPerUsd,
+      kesPerUsd: liveRates.kesPerUsd,
+      ghsPerUsd: liveRates.ghsPerUsd,
+      zarPerUsd: liveRates.zarPerUsd,
       usdPerXlm: liveRates.xlmUsd,
       source: liveRates.source,
       updatedAt: liveRates.updatedAt,
@@ -65,6 +74,8 @@ export async function GET() {
     invoices,
     agentPolicy,
     agentApprovals,
+    agentRules,
+    agentLogs,
     receipts,
   });
 }

@@ -2,6 +2,8 @@ import { dbAll, dbOne, dbRun } from "./db";
 import type {
   AgentApprovalRecord,
   AgentPolicyRecord,
+  AutonomousLogRecord,
+  AutonomousRuleRecord,
   Contact,
   EscrowRecord,
   InvoiceRecord,
@@ -468,4 +470,163 @@ export async function updateAgentApprovalStatus(
     "UPDATE rabaz_agent_approvals SET status = $1, tx_hash = $2, explorer_url = $3 WHERE id = $4",
     [status, txHash ?? null, explorerUrl ?? null, id]
   );
+}
+
+export async function listAgentRules(): Promise<AutonomousRuleRecord[]> {
+  const rows = await dbAll(
+    "SELECT * FROM rabaz_agent_rules ORDER BY created_at DESC LIMIT 30"
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    userId: String(r.user_id),
+    kind: String(r.kind) as AutonomousRuleRecord["kind"],
+    name: String(r.name),
+    targetCurrency: r.target_currency
+      ? (String(r.target_currency) as AutonomousRuleRecord["targetCurrency"])
+      : undefined,
+    targetRate:
+      r.target_rate !== null && r.target_rate !== undefined
+        ? Number(r.target_rate)
+        : undefined,
+    minIdleUsd:
+      r.min_idle_usd !== null && r.min_idle_usd !== undefined
+        ? Number(r.min_idle_usd)
+        : undefined,
+    amountUsd: Number(r.amount_usd),
+    recipientId: String(r.recipient_id),
+    active: Boolean(r.active),
+    runCount: Number(r.run_count || 0),
+    totalMovedUsd: Number(r.total_moved_usd || 0),
+    lastCheckedAt: r.last_checked_at ? Number(r.last_checked_at) : undefined,
+    lastOutcome: r.last_outcome ? String(r.last_outcome) : undefined,
+    lastTxHash: r.last_tx_hash ? String(r.last_tx_hash) : undefined,
+    lastExplorerUrl: r.last_explorer_url ? String(r.last_explorer_url) : undefined,
+    createdAt: Number(r.created_at),
+  }));
+}
+
+export async function insertAgentRule(
+  rule: AutonomousRuleRecord
+): Promise<AutonomousRuleRecord> {
+  await dbRun(
+    `INSERT INTO rabaz_agent_rules
+      (id, user_id, kind, name, target_currency, target_rate, min_idle_usd, amount_usd, recipient_id, active, run_count, total_moved_usd, last_checked_at, last_outcome, last_tx_hash, last_explorer_url, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+    [
+      rule.id,
+      rule.userId,
+      rule.kind,
+      rule.name,
+      rule.targetCurrency ?? null,
+      rule.targetRate ?? null,
+      rule.minIdleUsd ?? null,
+      rule.amountUsd,
+      rule.recipientId,
+      rule.active,
+      rule.runCount,
+      rule.totalMovedUsd,
+      rule.lastCheckedAt ?? null,
+      rule.lastOutcome ?? null,
+      rule.lastTxHash ?? null,
+      rule.lastExplorerUrl ?? null,
+      rule.createdAt,
+    ]
+  );
+  return rule;
+}
+
+export async function updateAgentRuleAfterRun(params: {
+  id: string;
+  executed: boolean;
+  amountMovedUsd: number;
+  outcome: string;
+  txHash?: string;
+  explorerUrl?: string;
+}): Promise<void> {
+  const now = Math.floor(Date.now() / 1000);
+  if (params.executed) {
+    await dbRun(
+      `UPDATE rabaz_agent_rules
+       SET run_count = run_count + 1,
+           total_moved_usd = total_moved_usd + $1,
+           last_checked_at = $2,
+           last_outcome = $3,
+           last_tx_hash = $4,
+           last_explorer_url = $5
+       WHERE id = $6`,
+      [
+        params.amountMovedUsd,
+        now,
+        params.outcome,
+        params.txHash ?? null,
+        params.explorerUrl ?? null,
+        params.id,
+      ]
+    );
+  } else {
+    await dbRun(
+      `UPDATE rabaz_agent_rules
+       SET last_checked_at = $1, last_outcome = $2
+       WHERE id = $3`,
+      [now, params.outcome, params.id]
+    );
+  }
+}
+
+export async function toggleAgentRuleActive(
+  id: string,
+  active: boolean
+): Promise<void> {
+  await dbRun("UPDATE rabaz_agent_rules SET active = $1 WHERE id = $2", [
+    active,
+    id,
+  ]);
+}
+
+export async function deleteAgentRule(id: string): Promise<void> {
+  await dbRun("DELETE FROM rabaz_agent_rules WHERE id = $1", [id]);
+}
+
+export async function listAgentLogs(): Promise<AutonomousLogRecord[]> {
+  const rows = await dbAll(
+    "SELECT * FROM rabaz_agent_logs ORDER BY created_at DESC LIMIT 40"
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    ruleId: r.rule_id ? String(r.rule_id) : undefined,
+    ruleName: String(r.rule_name),
+    phase: String(r.phase) as AutonomousLogRecord["phase"],
+    decision: String(r.decision) as AutonomousLogRecord["decision"],
+    reasoning: String(r.reasoning),
+    amountUsd:
+      r.amount_usd !== null && r.amount_usd !== undefined
+        ? Number(r.amount_usd)
+        : undefined,
+    txHash: r.tx_hash ? String(r.tx_hash) : undefined,
+    explorerUrl: r.explorer_url ? String(r.explorer_url) : undefined,
+    createdAt: Number(r.created_at),
+  }));
+}
+
+export async function insertAgentLog(
+  log: AutonomousLogRecord
+): Promise<AutonomousLogRecord> {
+  await dbRun(
+    `INSERT INTO rabaz_agent_logs
+      (id, rule_id, rule_name, phase, decision, reasoning, amount_usd, tx_hash, explorer_url, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    [
+      log.id,
+      log.ruleId ?? null,
+      log.ruleName,
+      log.phase,
+      log.decision,
+      log.reasoning,
+      log.amountUsd ?? null,
+      log.txHash ?? null,
+      log.explorerUrl ?? null,
+      log.createdAt,
+    ]
+  );
+  return log;
 }

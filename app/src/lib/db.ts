@@ -161,6 +161,39 @@ export function getSqliteDb(): DatabaseSync {
         tx_hash TEXT,
         explorer_url TEXT
       );
+
+      CREATE TABLE IF NOT EXISTS rabaz_agent_rules (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        name TEXT NOT NULL,
+        target_currency TEXT,
+        target_rate REAL,
+        min_idle_usd REAL,
+        amount_usd REAL NOT NULL,
+        recipient_id TEXT NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1,
+        run_count INTEGER NOT NULL DEFAULT 0,
+        total_moved_usd REAL NOT NULL DEFAULT 0,
+        last_checked_at INTEGER,
+        last_outcome TEXT,
+        last_tx_hash TEXT,
+        last_explorer_url TEXT,
+        created_at INTEGER NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS rabaz_agent_logs (
+        id TEXT PRIMARY KEY,
+        rule_id TEXT,
+        rule_name TEXT NOT NULL,
+        phase TEXT NOT NULL,
+        decision TEXT NOT NULL,
+        reasoning TEXT NOT NULL,
+        amount_usd REAL,
+        tx_hash TEXT,
+        explorer_url TEXT,
+        created_at INTEGER NOT NULL
+      );
     `);
     g.__rabazSqlite = db;
   }

@@ -152,6 +152,44 @@ export interface AgentApprovalRecord {
   explorerUrl?: string;
 }
 
+export type AutonomousRuleKind =
+  | "idle_yield_sweep"
+  | "fx_rate_trigger"
+  | "a2a_best_quote";
+
+export interface AutonomousRuleRecord {
+  id: string;
+  userId: string;
+  kind: AutonomousRuleKind;
+  name: string;
+  targetCurrency?: "NGN" | "KES" | "GHS" | "ZAR";
+  targetRate?: number;
+  minIdleUsd?: number;
+  amountUsd: number;
+  recipientId: string;
+  active: boolean;
+  runCount: number;
+  totalMovedUsd: number;
+  lastCheckedAt?: number;
+  lastOutcome?: string;
+  lastTxHash?: string;
+  lastExplorerUrl?: string;
+  createdAt: number;
+}
+
+export interface AutonomousLogRecord {
+  id: string;
+  ruleId?: string;
+  ruleName: string;
+  phase: "MONITOR" | "REASON" | "EXECUTE" | "GUARDRAIL";
+  decision: "EXECUTED" | "HOLDING" | "REQUIRE_APPROVAL" | "BLOCKED";
+  reasoning: string;
+  amountUsd?: number;
+  txHash?: string;
+  explorerUrl?: string;
+  createdAt: number;
+}
+
 export interface MilestoneItemRecord {
   index: number;
   title: string;

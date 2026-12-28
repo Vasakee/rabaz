@@ -41,6 +41,8 @@ import {
 import type {
   AgentApprovalRecord,
   AgentPolicyRecord,
+  AutonomousLogRecord,
+  AutonomousRuleRecord,
   Contact,
   EscrowRecord,
   InvoiceRecord,
@@ -58,7 +60,13 @@ interface StateResponse {
   walletAddress: string;
   walletBalanceXlm: number | null;
   paystackLive: boolean;
-  rates: { ngnPerUsd: number; usdPerXlm: number };
+  rates: {
+    ngnPerUsd: number;
+    kesPerUsd?: number;
+    ghsPerUsd?: number;
+    zarPerUsd?: number;
+    usdPerXlm: number;
+  };
   banks: Array<{ code: string; name: string; shortName: string }>;
   contacts: Contact[];
   escrows: EscrowRecord[];
@@ -66,6 +74,8 @@ interface StateResponse {
   invoices: InvoiceRecord[];
   agentPolicy: AgentPolicyRecord;
   agentApprovals?: AgentApprovalRecord[];
+  agentRules?: AutonomousRuleRecord[];
+  agentLogs?: AutonomousLogRecord[];
   receipts: ReceiptRecord[];
 }
 
@@ -2848,12 +2858,18 @@ export default function RabazHome() {
           </div>
         )}
 
-        {/* TAB 4: AI AGENTS (HTTP 402 MPP + ON-CHAIN SPENDGUARD + RISK-BASED APPROVALS) */}
+        {/* TAB 4: AI AGENTS (AUTONOMOUS TREASURY + HTTP 402 MPP + ON-CHAIN SPENDGUARD) */}
         {tab === "agents" && state?.agentPolicy && (
           <AgenticPaymentsPanel
             policy={state.agentPolicy}
             contacts={state.contacts}
             approvals={state.agentApprovals || []}
+            rules={state.agentRules || []}
+            logs={state.agentLogs || []}
+            rates={state.rates}
+            liquidUsd={Number(
+              ((state.walletBalanceXlm || 0) * (state.rates?.usdPerXlm || 0.25)).toFixed(2)
+            )}
             onToggleFreeze={toggleAgentFreeze}
             onUpdated={async (b) => {
               setBanner(b);

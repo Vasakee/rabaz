@@ -19,14 +19,27 @@ import {
 import type {
   AgentApprovalRecord,
   AgentPolicyRecord,
+  AutonomousLogRecord,
+  AutonomousRuleRecord,
   Contact,
 } from "@/lib/types";
 import { friendlyError } from "@/lib/errors";
+import { AutonomousAgentSection } from "./AutonomousAgentSection";
 
 interface Props {
   policy: AgentPolicyRecord;
   contacts: Contact[];
   approvals: AgentApprovalRecord[];
+  rules: AutonomousRuleRecord[];
+  logs: AutonomousLogRecord[];
+  rates: {
+    ngnPerUsd: number;
+    kesPerUsd?: number;
+    ghsPerUsd?: number;
+    zarPerUsd?: number;
+    usdPerXlm: number;
+  };
+  liquidUsd: number;
   onToggleFreeze: () => Promise<void>;
   onUpdated: (banner: {
     type: "success" | "error";
@@ -78,6 +91,10 @@ export function AgenticPaymentsPanel({
   policy,
   contacts,
   approvals,
+  rules,
+  logs,
+  rates,
+  liquidUsd,
   onToggleFreeze,
   onUpdated,
 }: Props) {
@@ -368,7 +385,18 @@ export function AgenticPaymentsPanel({
   const curlSnippet = `curl -i "https://rabaz-pay.vercel.app/api/agent/x402?service=fx-oracle"\n# Returns HTTP 402 + WWW-Authenticate: MPP challenge\n\ncurl -X POST "https://rabaz-pay.vercel.app/api/agent/pay" \\\n  -H "Content-Type: application/json" \\\n  -d '{"recipientId":"tunde","amountUsd":0.25,"purpose":"FX Oracle Feed"}'`;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
+    <div className="space-y-6">
+      {/* TOP: AUTONOMOUS FINANCIAL AGENT (MONITOR · REASON · NEGOTIATE · GROW) */}
+      <AutonomousAgentSection
+        rules={rules}
+        logs={logs}
+        contacts={contacts}
+        rates={rates}
+        liquidUsd={liquidUsd}
+        onUpdated={onUpdated}
+      />
+
+      <div className="grid gap-6 lg:grid-cols-12">
       {/* LEFT: ON-CHAIN SPENDGUARD & POLICY EDITOR */}
       <div className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 lg:col-span-5">
         <div className="flex items-center justify-between gap-2">
@@ -767,6 +795,7 @@ export function AgenticPaymentsPanel({
             {curlSnippet}
           </pre>
         </div>
+      </div>
       </div>
     </div>
   );
