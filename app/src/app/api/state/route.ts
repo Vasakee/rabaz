@@ -26,28 +26,36 @@ export async function GET() {
   const store = getStore();
   const onChain = isOnChainConfigured();
   const signer = await getActiveSigner();
-  const liveRates = await getLiveRates();
   const [
+    liveRates,
     walletBalanceXlm,
     escrows,
     milestoneContracts,
     invoices,
     receipts,
-    agentPolicy,
+    agentPolicyRaw,
     agentApprovals,
     agentRules,
     agentLogs,
   ] = await Promise.all([
+    getLiveRates(),
     fetchTestnetXlmBalance(signer.address),
     listEscrows(),
     listMilestoneContracts(),
     listInvoices(),
     listReceipts(),
-    getPersistedAgentPolicy(liveRates.xlmUsd),
+    getPersistedAgentPolicy(),
     listAgentApprovals(),
     listAgentRules(),
     listAgentLogs(),
   ]);
+
+  const xlmPrice = Math.max(0.01, liveRates.xlmUsd);
+  const agentPolicy = {
+    ...agentPolicyRaw,
+    maxPerTxStroops: Math.round((agentPolicyRaw.maxPerTxUsd / xlmPrice) * 10_000_000),
+    dailyLimitStroops: Math.round((agentPolicyRaw.dailyLimitUsd / xlmPrice) * 10_000_000),
+  };
 
   return NextResponse.json({
     mode: onChain ? "stellar-testnet" : "unconfigured",

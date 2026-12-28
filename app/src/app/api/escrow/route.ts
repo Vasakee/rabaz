@@ -122,6 +122,12 @@ export async function PATCH(req: Request) {
   if (!escrow) {
     return NextResponse.json({ error: "Escrow not found" }, { status: 404 });
   }
+  if (escrow.payer !== signer.address) {
+    return NextResponse.json(
+      { error: "Only the wallet that locked this escrow can release it." },
+      { status: 403 }
+    );
+  }
   if (escrow.status !== "open") {
     return NextResponse.json({ error: "Escrow already settled" }, { status: 400 });
   }

@@ -226,6 +226,15 @@ export async function PATCH(req: Request) {
   if (!mc) {
     return NextResponse.json({ error: "Milestone contract not found." }, { status: 404 });
   }
+  if (mc.payer !== signer.address) {
+    return NextResponse.json(
+      {
+        error:
+          "Only the wallet that created this milestone contract can approve or refund milestones.",
+      },
+      { status: 403 }
+    );
+  }
   if (!mc.onChainId) {
     return NextResponse.json(
       { error: "Missing on-chain milestone contract ID." },

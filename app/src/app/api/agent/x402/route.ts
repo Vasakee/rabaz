@@ -68,17 +68,46 @@ export async function GET(req: Request) {
       }
     : store.contacts.find((c) => c.id === service.recipientId) || store.contacts[0];
 
-  const proofTxHash =
-    req.headers.get("x-payment-proof") || searchParams.get("proof") || "";
+  const proofTxHash = (
+    req.headers.get("x-payment-proof") ||
+    searchParams.get("proof") ||
+    ""
+  ).trim();
 
-  // If no valid 64-char Stellar tx hash proof is supplied, return genuine HTTP 402 Payment Required
-  if (!/^[a-f0-9]{64}$/i.test(proofTxHash)) {
+  // Verify real on-chain Stellar Testnet settlement via Horizon before unlocking
+  let verifiedOnHorizon = false;
+  let ledgerClosedAt: string | undefined;
+  if (/^[a-f0-9]{64}$/i.test(proofTxHash)) {
+    try {
+      const hRes = await fetch(
+        `https://horizon-testnet.stellar.org/transactions/${proofTxHash}`,
+        { cache: "no-store", signal: AbortSignal.timeout(5000) }
+      );
+      if (hRes.ok) {
+        const tx = (await hRes.json()) as {
+          successful?: boolean;
+          created_at?: string;
+        };
+        if (tx.successful === true) {
+          verifiedOnHorizon = true;
+          ledgerClosedAt = tx.created_at;
+        }
+      }
+    } catch {
+      verifiedOnHorizon = false;
+    }
+  }
+
+  // If no valid, confirmed Stellar Testnet tx proof is supplied, return genuine HTTP 402 Payment Required
+  if (!verifiedOnHorizon) {
     const challengeHeader = `MPP realm="rabaz-x402", network="stellar-testnet", contract="${RABAZ_CONTRACT_ID}", recipient="${recipient.address}", amount_usd="${service.priceUsd.toFixed(2)}", amount_stroops="${amountStroops}"`;
     return NextResponse.json(
       {
         status: 402,
         protocol: "HTTP 402 / Stellar MPP",
-        error: "Payment Required",
+        error: proofTxHash
+          ? "Payment proof could not be verified as a confirmed Stellar Testnet transaction."
+          : "Payment Required",
         challenge: {
           serviceId: service.id,
           serviceName: service.name,
@@ -93,7 +122,7 @@ export async function GET(req: Request) {
           contractId: RABAZ_CONTRACT_ID,
           rpcUrl: STELLAR_RPC_URL,
           howToPay:
-            "Settle via POST /api/agent/pay and retry this endpoint with header X-Payment-Proof: <stellar_tx_hash>.",
+            "Settle via POST /api/agent/pay and retry this endpoint with header X-Payment-Proof: <confirmed_stellar_tx_hash>.",
         },
       },
       {
@@ -106,7 +135,7 @@ export async function GET(req: Request) {
     );
   }
 
-  // Proof provided -> unlock live intelligence payload!
+  // Confirmed on Horizon -> unlock live intelligence payload!
   return NextResponse.json({
     ok: true,
     status: 200,
@@ -116,6 +145,8 @@ export async function GET(req: Request) {
       txHash: proofTxHash,
       explorerUrl: explorerTxUrl(proofTxHash),
       verifiedNetwork: "stellar-testnet",
+      horizonConfirmed: true,
+      ledgerClosedAt,
     },
     data: {
       generatedAt: new Date().toISOString(),
