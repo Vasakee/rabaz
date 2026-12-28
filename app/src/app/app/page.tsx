@@ -1099,13 +1099,13 @@ export default function RabazHome() {
   }
 
   const navItems: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
-    { key: "voice", label: "Chat & Voice", icon: <Mic className="h-3.5 w-3.5" /> },
+    { key: "voice", label: "Pay", icon: <Mic className="h-3.5 w-3.5" /> },
+    { key: "agents", label: "Auto-Grow & Agents", icon: <Bot className="h-3.5 w-3.5" /> },
     { key: "send", label: "Send", icon: <Send className="h-3.5 w-3.5" /> },
+    { key: "escrow", label: "Escrow & Milestones", icon: <Split className="h-3.5 w-3.5" /> },
     { key: "receive", label: "Receive", icon: <ArrowDownLeft className="h-3.5 w-3.5" /> },
     { key: "schedules", label: "Schedules", icon: <CalendarClock className="h-3.5 w-3.5" /> },
-    { key: "escrow", label: "Escrow", icon: <Split className="h-3.5 w-3.5" /> },
     { key: "invoices", label: "Invoices", icon: <FileText className="h-3.5 w-3.5" /> },
-    { key: "agents", label: "AI Agents", icon: <Bot className="h-3.5 w-3.5" /> },
     { key: "receipts", label: "Receipts", icon: <Receipt className="h-3.5 w-3.5" /> },
   ];
 
@@ -1721,54 +1721,71 @@ export default function RabazHome() {
               </div>
             </section>
 
-            {/* 3 Highlight Bento Cards */}
+            {/* 3 Quick-Launch Feature Cards */}
             <section className="grid gap-4 md:grid-cols-3">
               <button
-                onClick={() => setTab("escrow")}
-                className="group rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden text-left transition hover:border-[#0a0f1e]"
+                onClick={() => setTab("agents")}
+                className="group rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden text-left transition hover:border-[#047857]"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                <div className="flex items-center justify-between">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                    Auto-Grow
+                  </span>
+                </div>
+                <h3 className="mt-4 text-base font-bold text-[#0a0f1e]">
+                  Put Idle Money to Work
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
+                  Set rules in 1 tap: sweep excess idle funds to your vault, trigger favourable
+                  NGN/KES/GHS/ZAR FX rates, and enforce on-chain SpendGuard caps.
+                </p>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                  Set rules &amp; activate <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </button>
+
+              <button
+                onClick={() => {
+                  setEscrowSubTab("milestones");
+                  setTab("escrow");
+                }}
+                className="group rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden text-left transition hover:border-[#047857]"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f4f6fb] text-[#0a0f1e]">
                   <Lock className="h-5 w-5" />
                 </div>
                 <h3 className="mt-4 text-base font-bold text-[#0a0f1e]">
-                  Conditional Smart Escrow
+                  Milestone Escrow Contracts
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-                  Stop paying blindly. Lock funds in Soroban until work is delivered, with automatic
-                  collaborator/tax splits on release or deadline refunds.
+                  Lock contract funds on Soroban split by percentage. Release each stage when met,
+                  or mark unmet milestones to refund immediately.
                 </p>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                  Create milestone contract <ArrowRight className="h-3.5 w-3.5" />
+                </span>
               </button>
 
               <button
-                onClick={() => setTab("invoices")}
-                className="group rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden text-left transition hover:border-[#0a0f1e]"
+                onClick={() => setTab("send")}
+                className="group rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden text-left transition hover:border-[#047857]"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
-                  <FileText className="h-5 w-5" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f4f6fb] text-[#0a0f1e]">
+                  <Building2 className="h-5 w-5" />
                 </div>
                 <h3 className="mt-4 text-base font-bold text-[#0a0f1e]">
-                  Auto-Split Business Invoices
+                  NGN Banks &amp; Stellar Wallets
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-                  Send one invoice link—when paid, Stellar splits revenue across your team and tax
-                  vault in a single 5-second atomic transaction.
+                  Verify 10-digit Nigerian bank accounts via Paystack or send to any Stellar wallet
+                  with optional automatic savings splits.
                 </p>
-              </button>
-
-              <button
-                onClick={() => setTab("agents")}
-                className="group rounded-2xl border border-[#e2e8f0] bg-white p-4 sm:p-6 overflow-hidden text-left transition hover:border-[#0a0f1e]"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-neutral-100 text-[#0a0f1e]">
-                  <ShieldCheck className="h-5 w-5" />
-                </div>
-                <h3 className="mt-4 text-base font-bold text-[#0a0f1e]">
-                  On-Chain AI SpendGuard
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-neutral-600">
-                  Let AI agents pay suppliers via HTTP 402 MPP strictly inside on-chain daily limits,
-                  recipient allowlists, and a voice-controlled kill-switch.
-                </p>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                  Send money now <ArrowRight className="h-3.5 w-3.5" />
+                </span>
               </button>
             </section>
           </div>
@@ -3055,6 +3072,12 @@ export default function RabazHome() {
               {(
                 [
                   {
+                    key: "receive" as TabKey,
+                    label: "Receive & Fund",
+                    desc: "Deposit or Friendbot XLM",
+                    icon: <ArrowDownLeft className="h-4 w-4" />,
+                  },
+                  {
                     key: "schedules" as TabKey,
                     label: "Schedules",
                     desc: "Timed agent payouts",
@@ -3064,14 +3087,8 @@ export default function RabazHome() {
                   {
                     key: "invoices" as TabKey,
                     label: "Invoices",
-                    desc: "Payable links",
+                    desc: "Payable split links",
                     icon: <FileText className="h-4 w-4" />,
-                  },
-                  {
-                    key: "agents" as TabKey,
-                    label: "AI Agents",
-                    desc: "SpendGuard caps",
-                    icon: <Bot className="h-4 w-4" />,
                   },
                   {
                     key: "receipts" as TabKey,
@@ -3121,8 +3138,8 @@ export default function RabazHome() {
           {(
             [
               { key: "voice" as TabKey, label: "Pay", icon: <Mic className="h-4 w-4" /> },
+              { key: "agents" as TabKey, label: "Auto-Grow", icon: <Sparkles className="h-4 w-4" /> },
               { key: "send" as TabKey, label: "Send", icon: <Send className="h-4 w-4" /> },
-              { key: "receive" as TabKey, label: "Receive", icon: <ArrowDownLeft className="h-4 w-4" /> },
               { key: "escrow" as TabKey, label: "Escrow", icon: <Split className="h-4 w-4" /> },
             ]
           ).map((item) => (
@@ -3147,7 +3164,7 @@ export default function RabazHome() {
             type="button"
             onClick={() => setMobileMoreOpen((v) => !v)}
             className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition ${
-              ["schedules", "invoices", "agents", "receipts"].includes(tab) || mobileMoreOpen
+              ["receive", "schedules", "invoices", "receipts"].includes(tab) || mobileMoreOpen
                 ? "text-[#047857]"
                 : "text-neutral-500 hover:text-[#0a0f1e]"
             }`}

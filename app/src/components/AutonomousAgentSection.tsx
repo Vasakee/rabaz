@@ -219,7 +219,7 @@ export function AutonomousAgentSection({
             }`}
           >
             <Activity className={`h-3.5 w-3.5 ${autoPilot ? "animate-pulse" : ""}`} />
-            {autoPilot ? `Auto-Pilot ON (${countdown}s)` : "Auto-Pilot: OFF"}
+            {autoPilot ? `Auto-Pilot ON (${countdown}s)` : "Activate Auto-Pilot"}
           </button>
           <button
             type="button"
@@ -232,8 +232,61 @@ export function AutonomousAgentSection({
             ) : (
               <Play className="h-3.5 w-3.5" />
             )}
-            Run Autonomous Cycle Now
+            Run Cycle Now
           </button>
+        </div>
+      </div>
+
+      {/* Clear 3-Step Activation Guide */}
+      <div className="grid grid-cols-1 gap-2 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-3 sm:grid-cols-3">
+        <div
+          className={`flex items-start gap-2.5 rounded-xl p-2.5 text-xs ${
+            rules.length === 0 ? "border border-emerald-200 bg-emerald-50" : "bg-white border border-[#e2e8f0]"
+          }`}
+        >
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-[10px] font-bold text-white">
+            1
+          </span>
+          <div>
+            <div className="font-bold text-[#0a0f1e]">Choose a Rule</div>
+            <div className="text-[11px] text-neutral-500">
+              {rules.length === 0
+                ? "Tap any 1-click goal below to set your rule."
+                : `${rules.length} rule${rules.length === 1 ? "" : "s"} armed ✓`}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-start gap-2.5 rounded-xl border border-[#e2e8f0] bg-white p-2.5 text-xs">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-[10px] font-bold text-white">
+            2
+          </span>
+          <div>
+            <div className="font-bold text-[#0a0f1e]">Set SpendGuard Cap</div>
+            <div className="text-[11px] text-neutral-500">
+              Agent can never exceed your on-chain limit below.
+            </div>
+          </div>
+        </div>
+
+        <div
+          className={`flex items-start gap-2.5 rounded-xl p-2.5 text-xs ${
+            rules.length > 0 && !autoPilot
+              ? "border border-emerald-200 bg-emerald-50"
+              : "bg-white border border-[#e2e8f0]"
+          }`}
+        >
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-[10px] font-bold text-white">
+            3
+          </span>
+          <div>
+            <div className="font-bold text-[#0a0f1e]">Activate Auto-Pilot</div>
+            <div className="text-[11px] text-neutral-500">
+              {autoPilot
+                ? `Active — monitoring every 20s (${countdown}s) ✓`
+                : "Tap 'Activate Auto-Pilot' or 'Run Cycle Now'."}
+            </div>
+          </div>
         </div>
       </div>
 
