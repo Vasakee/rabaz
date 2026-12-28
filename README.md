@@ -69,11 +69,13 @@ flowchart LR
 npm run contract:test
 ```
 
-### 2. Start the Web App
+### 2. Start the Web App (Zero-Config Local Run)
 ```bash
 npm --prefix app install && npm run dev
 ```
 Open **http://localhost:3001** (landing page) or **http://localhost:3001/app** (live wallet).
+* **Works out of the box without `.env.local`:** Public Stellar Testnet contract defaults (`CDFYLHFX...`) and built-in `node:sqlite` are pre-wired. Sign in with any email to auto-provision and fund a live Testnet wallet via Friendbot, then run real on-chain Splits, Milestone Escrow Contracts, Escrows, and Schedules immediately.
+* **Full AI Agent / Paystack / Neon Postgres locally:** Copy `app/.env.example` to `app/.env.local` and supply `RABAZ_ADMIN_SECRET`, `RABAZ_AGENT_SECRET`, `PAYSTACK_SECRET_KEY`, and `DATABASE_URL` — or test the fully configured live deployment at **https://rabaz-pay.vercel.app/**.
 
 ### Optional Environment Variables (`app/.env.local`)
 To run your own Testnet instance locally, run `npm run contract:deploy:testnet` (which deploys `rabaz-core`, funds Testnet accounts via Friendbot, and writes `app/.env.local`), then add:

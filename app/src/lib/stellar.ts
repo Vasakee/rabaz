@@ -19,8 +19,13 @@ const execFileAsync = promisify(execFile);
 
 export const STELLAR_RPC_URL =
   process.env.STELLAR_RPC_URL || "https://soroban-testnet.stellar.org";
-export const RABAZ_CONTRACT_ID = process.env.RABAZ_CONTRACT_ID || "";
-export const RABAZ_XLM_SAC = process.env.RABAZ_XLM_SAC || "";
+// Public Stellar Testnet contract & native XLM SAC defaults so `git clone && npm run dev` works out of the box
+export const RABAZ_CONTRACT_ID =
+  process.env.RABAZ_CONTRACT_ID ||
+  "CDFYLHFXM35WXHBTA3PTCSOPXUXUQAAO4DZS5S4SZ42ZVEBXKFMFCXQ3";
+export const RABAZ_XLM_SAC =
+  process.env.RABAZ_XLM_SAC ||
+  "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 
 export function explorerContractUrl(contractId: string): string {
   return `https://stellar.expert/explorer/testnet/contract/${contractId}`;
