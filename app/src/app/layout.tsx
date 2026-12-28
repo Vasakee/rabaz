@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "rabaz — Voice-to-Pay, Atomic Splits, Smart Escrow & AI Agent Rails on Stellar",
+  title: "rabaz — Autonomous Financial Agents, Milestone Escrow & Global Payments on Stellar",
   description:
-    "rabaz.xyz: Programmable money for people, businesses, and AI agents. Say it, split it, lock it in escrow, and settle in 5 seconds on Stellar Protocol 30.",
+    "rabaz: Programmable money for people, businesses, and autonomous AI agents. Put idle funds to work, convert African FX when rates are favourable, lock milestone contracts, and settle in 5 seconds on Stellar Protocol 30.",
 };
 
 const themeInitScript = `
@@ -28,6 +28,16 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+        />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-screen antialiased">{children}</body>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { RabazLogo } from "@/components/RabazLogo";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -29,10 +30,9 @@ export default function LandingPage() {
           <div className="flex items-center gap-10">
             <Link
               href="/"
-              className="flex items-center gap-1.5 text-xl font-bold tracking-tight text-[#0f172a]"
+              className="text-[#0f172a] transition hover:opacity-90"
             >
-              <span>rabaz</span>
-              <span className="h-2 w-2 rounded-xs bg-[#047857]" />
+              <RabazLogo size="md" />
             </Link>
 
             <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
@@ -460,12 +460,9 @@ export default function LandingPage() {
       <footer className="border-t border-slate-200 bg-[#f7f8fa] py-12">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-6">
           <div>
-            <div className="flex items-center gap-1.5 text-lg font-bold tracking-tight text-[#0f172a]">
-              <span>rabaz</span>
-              <span className="h-2 w-2 rounded-xs bg-[#047857]" />
-            </div>
-            <p className="mt-1 text-xs text-slate-500">
-              rabaz.xyz · Built for Stellar Hacks: Full Orbit (2026)
+            <RabazLogo size="sm" className="text-[#0f172a]" />
+            <p className="mt-1.5 text-xs text-slate-500">
+              rabaz-pay.vercel.app · Built for Stellar Hacks: Full Orbit (2026)
             </p>
           </div>
 

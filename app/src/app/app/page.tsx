@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { RabazLogo } from "@/components/RabazLogo";
 import { MilestoneContractsPanel } from "@/components/MilestoneContractsPanel";
 import { AgenticPaymentsPanel } from "@/components/AgenticPaymentsPanel";
 import {
@@ -1127,10 +1128,9 @@ export default function RabazHome() {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link
             href="/"
-            className="flex items-center gap-1.5 text-lg font-bold tracking-tight text-[#0f172a] sm:text-xl"
+            className="text-[#0f172a] transition hover:opacity-90"
           >
-            <span>rabaz</span>
-            <span className="h-2 w-2 rounded-xs bg-[#047857]" />
+            <RabazLogo size="md" />
           </Link>
 
           <div className="flex items-center gap-2 text-xs sm:gap-2.5">
