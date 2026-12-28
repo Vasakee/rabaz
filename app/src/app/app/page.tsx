@@ -9,6 +9,8 @@ import { AgenticPaymentsPanel } from "@/components/AgenticPaymentsPanel";
 import {
   ArrowDownLeft,
   ArrowRight,
+  Bell,
+  BellOff,
   Bot,
   Building2,
   CalendarClock,
@@ -53,6 +55,12 @@ import type {
 } from "@/lib/types";
 import { NGN_PER_USD, parseVoiceCommand } from "@/lib/voice-parser";
 import { friendlyError } from "@/lib/errors";
+import {
+  disableAlerts,
+  getAlertsEnabled,
+  requestAlertsPermission,
+  sendBrowserNotification,
+} from "@/lib/notifications";
 
 interface StateResponse {
   mode: "stellar-testnet" | "local-preview";
@@ -139,6 +147,8 @@ export default function RabazHome() {
   const [tab, setTab] = useState<TabKey>("voice");
   const [escrowSubTab, setEscrowSubTab] = useState<"milestones" | "single">("milestones");
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [alertsOn, setAlertsOn] = useState(false);
+  const notifiedScheduleIdsRef = useRef<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
@@ -283,8 +293,59 @@ export default function RabazHome() {
         const memo = params.get("memo");
         if (memo) setSendNarration(memo);
       }
+      setAlertsOn(getAlertsEnabled());
     }
   }, [loadState]);
+
+  // Push browser notifications on settled payments, autonomous runs, and pending approvals
+  useEffect(() => {
+    if (!banner || banner.type !== "success") return;
+    sendBrowserNotification("rabaz · Activity Update", banner.text, banner.explorerUrl);
+  }, [banner]);
+
+  useEffect(() => {
+    for (const s of schedules) {
+      if (
+        s.status === "awaiting_approval" &&
+        !notifiedScheduleIdsRef.current.has(s.id)
+      ) {
+        notifiedScheduleIdsRef.current.add(s.id);
+        sendBrowserNotification(
+          "rabaz Agent Asking Permission",
+          `"${s.title}" is ready to settle ($${s.amountUsd.toFixed(2)}). Open rabaz to approve or decline.`
+        );
+      }
+    }
+  }, [schedules]);
+
+  async function handleToggleAlerts() {
+    if (alertsOn) {
+      disableAlerts();
+      setAlertsOn(false);
+      setBanner({
+        type: "success",
+        text: "Push notifications muted.",
+      });
+      return;
+    }
+    const res = await requestAlertsPermission();
+    if (res.granted) {
+      setAlertsOn(true);
+      sendBrowserNotification(
+        "rabaz Alerts Active",
+        "You'll receive real-time push alerts for autonomous agent runs, approvals, and Stellar settlements."
+      );
+      setBanner({
+        type: "success",
+        text: "Push notifications enabled! You'll be alerted for agent runs, approvals, and settlements.",
+      });
+    } else {
+      setBanner({
+        type: "error",
+        text: res.reason || "Could not enable push notifications.",
+      });
+    }
+  }
 
   // Live 1-second ticker: wakes the agent and asks for permission the exact second a schedule arrives!
   useEffect(() => {
@@ -1152,6 +1213,24 @@ export default function RabazHome() {
                 </span>
               </a>
             )}
+
+            <button
+              type="button"
+              onClick={handleToggleAlerts}
+              title={alertsOn ? "Push alerts ON — click to mute" : "Enable push notifications"}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold transition ${
+                alertsOn
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  : "border-[#e2e8f0] bg-[#f4f6fb] text-neutral-600 hover:border-[#047857]"
+              }`}
+            >
+              {alertsOn ? (
+                <Bell className="h-3.5 w-3.5" />
+              ) : (
+                <BellOff className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden sm:inline">{alertsOn ? "Alerts ON" : "Alerts"}</span>
+            </button>
 
             <ThemeToggle />
 
